@@ -90,7 +90,6 @@ struct t_data_set
     GObject *workspaces_helper;
 #endif
     GObject *clipboard_daemon;
-    GDBusConnection *dbus_connection;
 };
 
 
@@ -169,17 +168,6 @@ start_xfsettingsd (struct t_data_set *s_data)
         if (s_data->clipboard_daemon == NULL)
         {
             g_warning ("Failed to start clipboard manager (another one may already be running).");
-        }
-        else if (G_LIKELY (s_data->dbus_connection != NULL))
-        {
-            gboolean success = xfce_clipboard_manager_register_dbus_object (XFCE_CLIPBOARD_MANAGER (s_data->clipboard_daemon),
-                                                                            s_data->dbus_connection,
-                                                                            &error);
-            if (!success)
-            {
-                g_warning ("Failed to register clipboard manager on D-Bus: %s", error->message);
-                g_clear_error (&error);
-            }
         }
     }
 }
@@ -333,7 +321,6 @@ main (gint argc,
     dbus_connection = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, &error);
     if (G_LIKELY (!error))
     {
-        s_data.dbus_connection = dbus_connection;
         g_object_set (G_OBJECT (dbus_connection), "exit-on-close", TRUE, NULL);
 
         name_owned_variant = g_dbus_connection_call_sync (dbus_connection,
