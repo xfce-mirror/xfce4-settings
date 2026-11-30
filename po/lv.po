@@ -299,8 +299,8 @@ msgid ""
 "Bind a keyboard shortcut to xfce4-find-cursor to get visual feedback of the "
 "mouse pointer's current location."
 msgstr ""
-"Piesaistiet xfce4-find-cursor īsinājumtaustiņu, lai vizuāli redzētu peles "
-"rādītāja pašreizējo atrašanās vietu."
+"Piesaistiet xfce4-find-cursor saīsni, lai vizuāli redzētu peles rādītāja "
+"pašreizējo atrašanās vietu."
 
 #: ../dialogs/accessibility-settings/accessibility-dialog.glade.h:45
 msgid "Show location of pointer on keypress"
@@ -561,7 +561,7 @@ msgstr "Norādiet, vai ikonas vajadzētu rādīt blakus vienumiem izvēlnēs"
 
 #: ../dialogs/appearance-settings/appearance-dialog.glade.h:39
 msgid "Enable e_ditable accelerators"
-msgstr "Iespējot _rediģējamus īsinājumtaustiņus"
+msgstr "Iespējot _rediģējamas saīsnes"
 
 #: ../dialogs/appearance-settings/appearance-dialog.glade.h:40
 msgid ""
@@ -569,8 +569,8 @@ msgid ""
 "the mouse over the menu item and pressing the new key combination for the "
 "shortcut"
 msgstr ""
-"Ja atzīmēts, izvēlnes vienumu īsinājumtaustiņus var mainīt, novietojot peli "
-"virs izvēlnes vienuma un nospiežot jauno taustiņu kombināciju"
+"Ja atzīmēts, izvēlnes vienumu saīsnes var mainīt, novietojot peli virs "
+"izvēlnes vienuma un nospiežot jauno taustiņu kombināciju"
 
 #: ../dialogs/appearance-settings/appearance-dialog.glade.h:41
 msgid "Enable header bars in dialo_gs"
@@ -582,7 +582,7 @@ msgid ""
 "dialog's header bar. Implies in Client Side Decoration. Only affects newly "
 "opened dialogs."
 msgstr ""
-"Nosaka, vai GTK dialoglodziņi drīkst izvietot logdaļas, piemēram, pogas, "
+"Nosaka, vai GTK dialoglodziņi drīkst izvietot logrīkus, piemēram, pogas, "
 "dialoglodziņa galvenes joslā. Nozīmē klienta puses noformējumu. Ietekmē "
 "tikai no jauna atvērtos dialoglodziņus."
 
@@ -633,13 +633,13 @@ msgid ""
 "Warning: this icon theme has no cache file. You can create this by running "
 "<i>gtk-update-icon-cache %s/%s/</i> in a terminal emulator."
 msgstr ""
-"Brīdinājums: šim ikonu motīvam nav kešatmiņas faila. To var izveidot, "
+"Brīdinājums: šim ikonu motīvam nav kešatmiņas datnes. To var izveidot, "
 "termināļa emulatorā palaižot <i>gtk-update-icon-cache %s/%s/</i>."
 
 #: ../dialogs/appearance-settings/main.c:968
 #, c-format
 msgid "File is too large, installation aborted"
-msgstr "Fails ir pārāk liels, instalēšana pārtraukta"
+msgstr "Datne ir pārāk liela, instalēšana pārtraukta"
 
 #: ../dialogs/appearance-settings/main.c:973
 msgid "Failed to create temporary directory"
@@ -717,7 +717,7 @@ msgid ""
 "shortcuts;event;sounds;window scaling;HiDPI;Retina display;"
 msgstr ""
 "motīvi;lietotāja "
-"saskarne;stili;ikonas;fonti;nogludināšana;norādes;subpikseļi;renderēšana;īsinājumtaustiņi;notikumi;skaņas;logu"
+"saskarne;stili;ikonas;fonti;nogludināšana;norādes;subpikseļi;renderēšana;saīsnes;notikumi;skaņas;logu"
 " mērogošana;themes;user interface;styles;icons;fonts;anti-"
 "aliasing;hinting;sub-pixel;subpixel;rendering;ClearType;DPI;RGB;BGR;menu "
 "accelerators;keyboard shortcuts;event;sounds;window scaling;HiDPI;Retina "
@@ -826,7 +826,7 @@ msgstr "_Labi"
 
 #: ../dialogs/color-settings/color-dialog.glade.h:20
 msgid "Import color profile files (*.icc)"
-msgstr "Importēt krāsu profilu failus (*.icc)"
+msgstr "Importēt krāsu profilu datnes (*.icc)"
 
 #. TRANSLATORS: standard spaces are well known colorspaces like
 #. * sRGB, AdobeRGB and ProPhotoRGB
@@ -895,7 +895,7 @@ msgstr "Noklusējuma pelēktoņu"
 #. TRANSLATORS: an ICC profile is a file containing colorspace data
 #: ../dialogs/color-settings/main.c:128
 msgid "Select ICC Profile File"
-msgstr "Izvēlieties ICC profila failu"
+msgstr "Izvēlieties ICC profila datni"
 
 #: ../dialogs/color-settings/main.c:131
 msgid "_Import"
@@ -909,7 +909,7 @@ msgstr "Atbalstītie ICC profili"
 #. TRANSLATORS: filter name on the file->open dialog
 #: ../dialogs/color-settings/main.c:149
 msgid "All files"
-msgstr "Visi faili"
+msgstr "Visas datnes"
 
 #. TRANSLATORS: this is a profile prefix to signify the
 #. * profile has been auto-generated for this hardware
@@ -1342,16 +1342,16 @@ msgstr ""
 #. Set dialog title and icon
 #: ../dialogs/keyboard-settings/command-dialog.c:110
 msgid "Shortcut Command"
-msgstr "Īsinājumtaustiņa komanda"
+msgstr "Saīsnes komanda"
 
 #: ../dialogs/keyboard-settings/command-dialog.c:142
 msgid "Enter the command you want to trigger with a shortcut."
-msgstr "Ievadiet komandu, ko vēlaties izpildīt ar īsinājumtaustiņu."
+msgstr "Ievadiet komandu, ko vēlaties izpildīt ar saīsni."
 
 #. We are editing an existing shortcut
 #: ../dialogs/keyboard-settings/command-dialog.c:160
 msgid "Shortcut:"
-msgstr "Īsinājumtaustiņš:"
+msgstr "Saīsne:"
 
 #: ../dialogs/keyboard-settings/command-dialog.c:185
 msgid "Comm_and:"
@@ -1373,13 +1373,13 @@ msgstr "Izvēlieties komandu"
 #: ../dialogs/mime-settings/xfce-mime-chooser.c:389
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:435
 msgid "All Files"
-msgstr "Visi faili"
+msgstr "Visas datnes"
 
 #: ../dialogs/keyboard-settings/command-dialog.c:290
 #: ../dialogs/mime-settings/xfce-mime-chooser.c:394
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:440
 msgid "Executable Files"
-msgstr "Izpildāmie faili"
+msgstr "Izpildāmās datnes"
 
 #: ../dialogs/keyboard-settings/command-dialog.c:305
 #: ../dialogs/mime-settings/xfce-mime-chooser.c:409
@@ -1487,7 +1487,7 @@ msgstr "_Uzvedība"
 
 #: ../dialogs/keyboard-settings/keyboard-dialog.glade.h:23
 msgid "Define shortcuts for la_unching applications:"
-msgstr "Definēt _lietotņu palaišanas īsinājumtaustiņus:"
+msgstr "Definēt _lietotņu palaišanas saīsnes:"
 
 #: ../dialogs/keyboard-settings/keyboard-dialog.glade.h:25
 #: ../xfce4-settings-editor/xfce-settings-editor-box.c:367
@@ -1500,7 +1500,7 @@ msgstr "Atiestatīt uz _noklusējumu"
 
 #: ../dialogs/keyboard-settings/keyboard-dialog.glade.h:28
 msgid "A_pplication Shortcuts"
-msgstr "_Lietotņu īsinājumtaustiņi"
+msgstr "_Lietotņu saīsnes"
 
 #: ../dialogs/keyboard-settings/keyboard-dialog.glade.h:29
 msgid "<b>Use system defaults</b>"
@@ -1553,7 +1553,7 @@ msgstr "Komanda"
 
 #: ../dialogs/keyboard-settings/xfce-keyboard-settings.c:407
 msgid "Shortcut"
-msgstr "Īsinājumtaustiņš"
+msgstr "Saīsne"
 
 #: ../dialogs/keyboard-settings/xfce-keyboard-settings.c:484
 msgid "Layout"
@@ -1573,8 +1573,8 @@ msgid ""
 "This will reset all shortcuts to their default values. Do you really want to"
 " do this?"
 msgstr ""
-"Visi īsinājumtaustiņi tiks atiestatīti uz noklusējuma vērtībām. Vai tiešām "
-"vēlaties to darīt?"
+"Visas saīsnes tiks atiestatītas uz noklusējuma vērtībām. Vai tiešām vēlaties"
+" to darīt?"
 
 #: ../dialogs/keyboard-settings/xfce-keyboard-settings.c:1256
 msgid "No"
@@ -1595,12 +1595,11 @@ msgstr "Brīdinājums"
 
 #: ../dialogs/keyboard-settings/xfce-keyboard-settings.desktop.in.h:2
 msgid "Edit keyboard settings and application shortcuts"
-msgstr "Rediģēt tastatūras iestatījumus un lietotņu īsinājumtaustiņus"
+msgstr "Rediģēt tastatūras iestatījumus un lietotņu saīsnes"
 
 #: ../dialogs/keyboard-settings/xfce-keyboard-settings.desktop.in.h:3
 msgid "numlock;keyboard;layout;shortcuts;"
-msgstr ""
-"numlock;tastatūra;izkārtojums;īsinājumtaustiņi;keyboard;layout;shortcuts;"
+msgstr "numlock;tastatūra;izkārtojums;saīsnes;keyboard;layout;shortcuts;"
 
 #: ../dialogs/mime-settings/main.c:120
 msgid "Could not create the mime dialog."
@@ -1650,7 +1649,7 @@ msgstr "Citas lietotnes"
 #: ../dialogs/mime-settings/xfce-mime-chooser.c:614
 #, c-format
 msgid "Open <i>%s</i> and other files of type \"%s\" with:"
-msgstr "Atvērt <i>%s</i> un citus „%s” tipa failus ar:"
+msgstr "Atvērt <i>%s</i> un citas „%s” tipa datnes ar:"
 
 #: ../dialogs/mime-settings/xfce-mime-chooser.c:650
 #, c-format
@@ -1680,7 +1679,7 @@ msgstr "Neizdevās iestatīt noklusējuma pasta lasītāju"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:354
 msgid "Failed to set default File Manager"
-msgstr "Neizdevās iestatīt noklusējuma failu pārvaldnieku"
+msgstr "Neizdevās iestatīt noklusējuma datņu pārvaldnieku"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:355
 msgid "Failed to set default Terminal Emulator"
@@ -1701,7 +1700,7 @@ msgstr "Izvēlieties pielāgotu pasta lasītāju"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:540
 msgid "Choose a custom File Manager"
-msgstr "Izvēlieties pielāgotu failu pārvaldnieku"
+msgstr "Izvēlieties pielāgotu datņu pārvaldnieku"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:541
 msgid "Choose a custom Terminal Emulator"
@@ -1729,7 +1728,7 @@ msgid ""
 "as default File Manager for Xfce:"
 msgstr ""
 "Norādiet lietotni, ko vēlaties izmantot\n"
-"kā Xfce noklusējuma failu pārvaldnieku:"
+"kā Xfce noklusējuma datņu pārvaldnieku:"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:549
 msgid ""
@@ -1741,7 +1740,7 @@ msgstr ""
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:613
 msgid "Browse the file system to choose a custom command."
-msgstr "Pārlūkot failu sistēmu, lai izvēlētos pielāgotu komandu."
+msgstr "Pārlūkot datņu sistēmu, lai izvēlētos pielāgotu komandu."
 
 #: ../dialogs/mime-settings/xfce-mime-helper-chooser.c:749
 msgid "_Other..."
@@ -1777,7 +1776,7 @@ msgid ""
 "Please choose your preferred File Manager\n"
 "now and click OK to proceed."
 msgstr ""
-"Lūdzu, izvēlieties vēlamo failu\n"
+"Lūdzu, izvēlieties vēlamo datņu\n"
 "pārvaldnieku un noklikšķiniet uz „Labi”, lai turpinātu."
 
 #: ../dialogs/mime-settings/xfce-mime-helper-launcher-dialog.c:255
@@ -1798,7 +1797,7 @@ msgstr "Neizdevās palaist noklusējuma pasta lasītāju"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-main.c:43
 msgid "Failed to execute default File Manager"
-msgstr "Neizdevās palaist noklusējuma failu pārvaldnieku"
+msgstr "Neizdevās palaist noklusējuma datņu pārvaldnieku"
 
 #: ../dialogs/mime-settings/xfce-mime-helper-main.c:44
 msgid "Failed to execute default Terminal Emulator"
@@ -1846,7 +1845,7 @@ msgstr ""
 "\n"
 "  WebBrowser       - vēlamais tīmekļa pārlūks.\n"
 "  MailReader       - vēlamais pasta lasītājs.\n"
-"  FileManager      - vēlamais failu pārvaldnieks.\n"
+"  FileManager      - vēlamais datņu pārvaldnieks.\n"
 "  TerminalEmulator - vēlamais termināļa emulators."
 
 #: ../dialogs/mime-settings/xfce-mime-helper-main.c:183
@@ -1942,13 +1941,13 @@ msgstr "_Utilītas"
 #: ../dialogs/mime-settings/xfce-mime-window.c:282
 #: ../dialogs/mime-settings/xfce4-file-manager.desktop.in.h:1
 msgid "File Manager"
-msgstr "Failu pārvaldnieks"
+msgstr "Datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/xfce-mime-window.c:290
 msgid ""
 "The default File Manager will be used to browse the contents of folders."
 msgstr ""
-"Noklusējuma failu pārvaldnieks tiks izmantots mapju satura pārlūkošanai."
+"Noklusējuma datņu pārvaldnieks tiks izmantots mapju satura pārlūkošanai."
 
 #: ../dialogs/mime-settings/xfce-mime-window.c:308
 #: ../dialogs/mime-settings/xfce4-terminal-emulator.desktop.in.h:1
@@ -2054,14 +2053,14 @@ msgid ""
 "file;type;extension;association;open with;web browser;mail reader;file "
 "manager;terminal emulator;"
 msgstr ""
-"fails;tips;paplašinājums;piesaiste;atvērt ar;tīmekļa pārlūks;pasta "
-"lasītājs;failu pārvaldnieks;termināļa "
+"datne;tips;paplašinājums;piesaiste;atvērt ar;tīmekļa pārlūks;pasta "
+"lasītājs;datņu pārvaldnieks;termināļa "
 "emulators;file;type;extension;association;open with;web browser;mail "
 "reader;file manager;terminal emulator;"
 
 #: ../dialogs/mime-settings/xfce4-file-manager.desktop.in.h:2
 msgid "Browse the file system"
-msgstr "Pārlūkot failu sistēmu"
+msgstr "Pārlūkot datņu sistēmu"
 
 #: ../dialogs/mime-settings/xfce4-mail-reader.desktop.in.h:2
 msgid "Read your email"
@@ -2093,7 +2092,7 @@ msgstr "Brave"
 
 #: ../dialogs/mime-settings/helpers/caja.desktop.in.in.h:1
 msgid "Caja File Manager"
-msgstr "Caja failu pārvaldnieks"
+msgstr "Caja datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/helpers/chromium.desktop.in.in.h:1
 msgid "Chromium"
@@ -2217,11 +2216,11 @@ msgstr "Opera pārlūks"
 
 #: ../dialogs/mime-settings/helpers/pcmanfm.desktop.in.in.h:1
 msgid "PCMan File Manager"
-msgstr "PCMan failu pārvaldnieks"
+msgstr "PCMan datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/helpers/pcmanfm-qt.desktop.in.in.h:1
 msgid "PCManFM-Qt File Manager"
-msgstr "PCManFM-Qt failu pārvaldnieks"
+msgstr "PCManFM-Qt datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/helpers/qterminal.desktop.in.in.h:1
 msgid "QTerminal"
@@ -2237,7 +2236,7 @@ msgstr "QupZilla"
 
 #: ../dialogs/mime-settings/helpers/rodent.desktop.in.in.h:1
 msgid "Rodent File Manager"
-msgstr "Rodent failu pārvaldnieks"
+msgstr "Rodent datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/helpers/rox-filer.desktop.in.in.h:1
 msgid "ROX-Filer"
@@ -2289,7 +2288,7 @@ msgstr "Xfce terminālis"
 
 #: ../dialogs/mime-settings/helpers/xfe.desktop.in.in.h:1
 msgid "Xfe File Manager"
-msgstr "Xfe failu pārvaldnieks"
+msgstr "Xfe datņu pārvaldnieks"
 
 #: ../dialogs/mime-settings/helpers/xterm.desktop.in.in.h:1
 msgid "X Terminal"
@@ -2762,7 +2761,7 @@ msgstr "Xfconf grafiskais iestatījumu redaktors"
 
 #: ../xfce4-settings-editor/xfce4-settings-editor.desktop.in.h:3
 msgid "registry;regedit;configuration file;"
-msgstr "reģistrs;konfigurācijas fails;registry;regedit;configuration file;"
+msgstr "reģistrs;konfigurācijas datne;registry;regedit;configuration file;"
 
 #: ../xfce4-settings-manager/main.c:44
 msgid "Settings dialog to show"
@@ -2834,7 +2833,7 @@ msgstr "Atlecošie taustiņi"
 #: ../xfsettingsd/keyboard-shortcuts.c:242
 #, c-format
 msgid "Failed to launch shortcut \"%s\""
-msgstr "Neizdevās palaist īsinājumtaustiņu „%s”"
+msgstr "Neizdevās palaist saīsni „%s”"
 
 #: ../xfsettingsd/main.c:103
 msgid "Fork to the background"
