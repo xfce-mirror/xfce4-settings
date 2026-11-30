@@ -87,9 +87,9 @@ struct t_data_set
     GObject *shortcuts_helper;
     GObject *keyboard_layout_helper;
     GObject *xsettings_helper;
-    GObject *clipboard_daemon;
     GObject *workspaces_helper;
 #endif
+    GObject *clipboard_daemon;
 };
 
 
@@ -162,19 +162,14 @@ start_xfsettingsd (struct t_data_set *s_data)
         g_clear_error (&error);
     }
 
-#ifdef ENABLE_X11
-    if (GDK_IS_X11_DISPLAY (gdk_display_get_default ()))
+    if (g_getenv ("XFSETTINGSD_NO_CLIPBOARD") == NULL)
     {
-        if (g_getenv ("XFSETTINGSD_NO_CLIPBOARD") == NULL)
+        s_data->clipboard_daemon = G_OBJECT (xfce_clipboard_manager_new (opt_replace));
+        if (s_data->clipboard_daemon == NULL)
         {
-            s_data->clipboard_daemon = G_OBJECT (xfce_clipboard_manager_new (opt_replace));
-            if (s_data->clipboard_daemon == NULL)
-            {
-                g_warning ("Another clipboard manager is already running.");
-            }
+            g_warning ("Failed to start clipboard manager (another one may already be running).");
         }
     }
-#endif
 }
 
 static void
@@ -397,8 +392,8 @@ main (gint argc,
     UNREF_GOBJECT (s_data.shortcuts_helper);
     UNREF_GOBJECT (s_data.keyboard_layout_helper);
     UNREF_GOBJECT (s_data.workspaces_helper);
-    UNREF_GOBJECT (s_data.clipboard_daemon);
 #endif
+    UNREF_GOBJECT (s_data.clipboard_daemon);
     UNREF_GOBJECT (s_data.gtk_decorations_helper);
     UNREF_GOBJECT (s_data.gtk_settings_helper);
     UNREF_GOBJECT (s_data.theme_schedule_helper);
