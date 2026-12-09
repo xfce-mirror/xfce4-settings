@@ -29,6 +29,7 @@ See [NEWS](https://gitlab.xfce.org/xfce/xfce4-settings/-/blob/master/NEWS) for d
 
 From source: 
 
+    % git clone --recurse-submodules https://gitlab.xfce.org/xfce/xfce4-settings.git
     % cd xfce4-settings
     % meson setup build
     % meson compile -C build
