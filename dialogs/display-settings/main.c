@@ -152,6 +152,10 @@ static void
 display_setting_mirror_displays_populate (XfceDisplaySettings *settings);
 
 static void
+display_setting_mirror_of_populate (XfceDisplaySettings *settings,
+                                    guint selected_id);
+
+static void
 display_settings_minimal_profile_apply (GtkToggleButton *widget,
                                         XfconfChannel *channel);
 static void
@@ -855,6 +859,8 @@ display_setting_mirror_displays_populate (XfceDisplaySettings *settings)
     GtkBuilder *builder = xfce_display_settings_get_builder (settings);
     GObject *check = gtk_builder_get_object (builder, "mirror-displays");
 
+    display_setting_mirror_of_populate (settings, xfce_display_settings_get_selected_output_id (settings));
+
     if (xfce_display_settings_get_n_outputs (settings) > 1)
         gtk_widget_show (GTK_WIDGET (check));
     else
@@ -887,6 +893,175 @@ display_setting_mirror_displays_populate (XfceDisplaySettings *settings)
 
     /* Unblock the signal */
     g_signal_handlers_unblock_by_func (check, display_setting_mirror_displays_toggled, settings);
+}
+
+#define MIRROR_OF_NONE (-1)
+
+/* Mode of @output with the size of @target_mode, preferring the refresh rate
+ * closest to the one @output runs at now */
+static XfceMode *
+display_setting_mirror_of_find_mode (XfceOutput *output,
+                                     const XfceMode *target_mode)
+{
+    XfceMode *best = NULL;
+    gdouble rate = output->mode != NULL ? output->mode->rate : G_MAXDOUBLE;
+
+    for (guint n = 0; n < output->n_modes; n++)
+    {
+        XfceMode *mode = output->modes[n];
+
+        if (mode->width != target_mode->width || mode->height != target_mode->height)
+            continue;
+        if (best == NULL || fabs (mode->rate - rate) < fabs (best->rate - rate))
+            best = mode;
+    }
+
+    return best;
+}
+
+static gboolean
+display_setting_mirror_of_can_mirror (XfceDisplaySettings *settings,
+                                      XfceOutput *output,
+                                      XfceOutput *target)
+{
+    if (target == NULL || target == output || target->mode == NULL
+        || !xfce_display_settings_is_active (settings, target->id))
+        return FALSE;
+
+    /* The output must support the target's rotation and reflection */
+    if ((xfce_display_settings_get_rotations (settings, output->id) & target->rotation) != target->rotation)
+        return FALSE;
+
+    return display_setting_mirror_of_find_mode (output, target->mode) != NULL;
+}
+
+static void
+display_setting_mirror_of_changed (GtkComboBox *combobox,
+                                   XfceDisplaySettings *settings)
+{
+    GtkBuilder *builder = xfce_display_settings_get_builder (settings);
+    guint selected_id = xfce_display_settings_get_selected_output_id (settings);
+    XfceOutput *output = get_nth_xfce_output (settings, selected_id);
+    gint target_id;
+
+    if (output == NULL || !display_setting_combo_box_get_value (combobox, &target_id, FALSE))
+        return;
+
+    if (target_id == MIRROR_OF_NONE)
+    {
+        /* Stop mirroring: place the output right of the rest of the layout */
+        gint right = 0;
+
+        for (GList *lp = xfce_display_settings_get_outputs (settings); lp != NULL; lp = lp->next)
+        {
+            XfceOutput *other = lp->data;
+            GdkRectangle geom;
+
+            if (other == output || !xfce_display_settings_is_active (settings, other->id))
+                continue;
+            xfce_display_settings_get_geometry (settings, other->id, &geom);
+            right = MAX (right, geom.x + geom.width);
+        }
+
+        xfce_display_settings_set_position (settings, selected_id, right, output->y);
+    }
+    else
+    {
+        XfceOutput *target = get_nth_xfce_output (settings, target_id);
+        XfceMode *mode;
+
+        if (!display_setting_mirror_of_can_mirror (settings, output, target))
+        {
+            g_warn_if_reached ();
+            return;
+        }
+
+        /* Show the same area as the target: same size, transformation and origin */
+        mode = display_setting_mirror_of_find_mode (output, target->mode);
+        xfce_display_settings_set_mode (settings, selected_id, mode->id);
+        xfce_display_settings_set_rotation (settings, selected_id, target->rotation);
+        xfce_display_settings_set_scale (settings, selected_id, target->scale);
+        xfce_display_settings_set_position (settings, selected_id, target->x, target->y);
+    }
+
+    initialize_connected_outputs_at_zero (settings);
+
+    /* Refresh resolution, refresh rate, rotation... of the selected output */
+    display_settings_combobox_selection_changed (GTK_COMBO_BOX (gtk_builder_get_object (builder, "randr-outputs")),
+                                                 settings);
+
+    display_settings_changed (settings);
+}
+
+static void
+display_setting_mirror_of_populate (XfceDisplaySettings *settings,
+                                    guint selected_id)
+{
+    GtkBuilder *builder = xfce_display_settings_get_builder (settings);
+    GObject *combobox = gtk_builder_get_object (builder, "randr-mirror-of");
+    GObject *label = gtk_builder_get_object (builder, "label-mirror-of");
+    XfceOutput *output = get_nth_xfce_output (settings, selected_id);
+    guint n_outputs = xfce_display_settings_get_n_outputs (settings);
+    GtkTreeModel *model;
+    GtkTreeIter iter;
+    gboolean found = FALSE;
+    guint n_rows = 1; /* "None" */
+
+    /* Not part of the minimal dialog, and not set up yet early on */
+    if (combobox == NULL || label == NULL || gtk_combo_box_get_model (GTK_COMBO_BOX (combobox)) == NULL)
+        return;
+
+    if (n_outputs <= 1 || output == NULL)
+    {
+        gtk_widget_hide (GTK_WIDGET (combobox));
+        gtk_widget_hide (GTK_WIDGET (label));
+        return;
+    }
+    gtk_widget_show (GTK_WIDGET (combobox));
+    gtk_widget_show (GTK_WIDGET (label));
+
+    /* Block the "changed" signal to avoid triggering the confirmation dialog */
+    g_signal_handlers_block_by_func (combobox, display_setting_mirror_of_changed, settings);
+
+    model = gtk_combo_box_get_model (GTK_COMBO_BOX (combobox));
+    gtk_list_store_clear (GTK_LIST_STORE (model));
+
+    gtk_list_store_append (GTK_LIST_STORE (model), &iter);
+    gtk_list_store_set (GTK_LIST_STORE (model), &iter,
+                        COLUMN_COMBO_NAME, _("None"),
+                        COLUMN_COMBO_VALUE, MIRROR_OF_NONE, -1);
+    gtk_combo_box_set_active_iter (GTK_COMBO_BOX (combobox), &iter);
+
+    if (xfce_display_settings_is_active (settings, selected_id))
+    {
+        for (guint n = 0; n < n_outputs; n++)
+        {
+            XfceOutput *target = get_nth_xfce_output (settings, n);
+            gchar *name;
+
+            if (!display_setting_mirror_of_can_mirror (settings, output, target))
+                continue;
+
+            name = g_strdup_printf ("%d - %s", n + 1, xfce_display_settings_get_friendly_name (settings, n));
+            gtk_list_store_append (GTK_LIST_STORE (model), &iter);
+            gtk_list_store_set (GTK_LIST_STORE (model), &iter,
+                                COLUMN_COMBO_NAME, name,
+                                COLUMN_COMBO_VALUE, (gint) n, -1);
+            g_free (name);
+            n_rows++;
+
+            if (!found && xfce_display_settings_is_mirrored (settings, selected_id, n))
+            {
+                gtk_combo_box_set_active_iter (GTK_COMBO_BOX (combobox), &iter);
+                found = TRUE;
+            }
+        }
+    }
+
+    gtk_widget_set_sensitive (GTK_WIDGET (combobox), n_rows > 1);
+    gtk_widget_set_sensitive (GTK_WIDGET (label), n_rows > 1);
+
+    g_signal_handlers_unblock_by_func (combobox, display_setting_mirror_of_changed, settings);
 }
 
 static gboolean
@@ -1824,6 +1999,10 @@ display_settings_dialog_new (XfceDisplaySettings *settings)
     gtk_widget_show (GTK_WIDGET (combobox));
     g_signal_connect (G_OBJECT (combobox), "changed", G_CALLBACK (display_setting_reflections_changed), settings);
 
+    combobox = gtk_builder_get_object (builder, "randr-mirror-of");
+    display_settings_combo_box_create (GTK_COMBO_BOX (combobox), FALSE);
+    g_signal_connect (G_OBJECT (combobox), "changed", G_CALLBACK (display_setting_mirror_of_changed), settings);
+
     display_settings_aspect_ratios_populate ();
     combobox = gtk_builder_get_object (builder, "randr-resolution");
     display_settings_combo_box_create (GTK_COMBO_BOX (combobox), TRUE);
@@ -2367,7 +2546,8 @@ get_output_rect (XfceOutput *output,
 
 static gboolean
 output_overlaps (GList *outputs,
-                 XfceOutput *output)
+                 XfceOutput *output,
+                 XfceOutput *moving)
 {
     GdkRectangle output_rect;
 
@@ -2379,6 +2559,13 @@ output_overlaps (GList *outputs,
         if (other != output)
         {
             GdkRectangle other_rect;
+
+            /* Outputs sharing an origin mirror each other on purpose; only
+             * the output being dragged must not land on another one */
+            if (output != moving && other != moving
+                && other->x == output->x && other->y == output->y)
+                continue;
+
             get_output_rect (other, &other_rect);
             if (gdk_rectangle_intersect (&output_rect, &other_rect, NULL))
                 return TRUE;
@@ -2390,12 +2577,13 @@ output_overlaps (GList *outputs,
 
 static gboolean
 xfce_rr_config_is_aligned (GList *outputs,
-                           GArray *edges)
+                           GArray *edges,
+                           XfceOutput *moving)
 {
     for (GList *list = outputs; list != NULL; list = list->next)
     {
         XfceOutput *output = list->data;
-        if (!output_is_aligned (output, edges) || output_overlaps (outputs, output))
+        if (!output_is_aligned (output, edges) || output_overlaps (outputs, output, moving))
             return FALSE;
     }
 
@@ -2524,7 +2712,7 @@ keep_output_snapped (XfceOutput *output,
         g_array_set_size (new_edges, 0);
         list_edges (outputs, new_edges);
 
-        if (xfce_rr_config_is_aligned (outputs, new_edges))
+        if (xfce_rr_config_is_aligned (outputs, new_edges, output))
         {
             g_array_free (new_edges, TRUE);
             break;
