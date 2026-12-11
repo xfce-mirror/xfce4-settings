@@ -403,6 +403,7 @@ cb_window_scaling_factor_combo_changed (GtkComboBox *combo)
     /* Save setting */
     xfconf_channel_set_int (xsettings_channel, "/Gdk/WindowScalingFactor", active);
 }
+#endif
 
 static void
 cb_antialias_check_button_toggled (GtkToggleButton *toggle)
@@ -446,6 +447,7 @@ cb_rgba_style_combo_changed (GtkComboBox *combo)
     xfconf_channel_set_string (xsettings_channel, "/Xft/RGBA", xft_rgba_array[active]);
 }
 
+#ifdef ENABLE_X11
 static void
 cb_custom_dpi_check_button_toggled (GtkToggleButton *custom_dpi_toggle,
                                     GtkSpinButton *custom_dpi_spin)
@@ -1526,7 +1528,6 @@ appearance_settings_install_theme_cb (GtkButton *widget,
     g_free (theme);
 }
 
-#ifdef ENABLE_X11
 static cairo_surface_t *
 appearance_settings_draw_subpixel_icon (gboolean is_rgb,
                                         gboolean is_vertical,
@@ -1576,7 +1577,6 @@ appearance_settings_draw_subpixel_icon (gboolean is_rgb,
 
     return surface;
 }
-#endif
 
 static void
 appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
@@ -1736,53 +1736,54 @@ appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
     xfconf_g_property_bind (xsettings_channel, "/Gtk/MonospaceFontName", G_TYPE_STRING,
                             G_OBJECT (object), "font-name");
 
+    cairo_surface_t *surface;
+    gint menu_icon_size;
+    gint scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (gtk_builder_get_object (builder, "icon_theme_treeview")));
+
+    /* Hinting style */
+    object = gtk_builder_get_object (builder, "xft_hinting_style_combo_box");
+    appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/HintStyle", NULL, builder);
+    g_signal_connect (G_OBJECT (object), "changed", G_CALLBACK (cb_hinting_style_combo_changed), NULL);
+
+    /* Hinting */
+    object = gtk_builder_get_object (builder, "xft_antialias_check_button");
+    appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/Antialias", NULL, builder);
+    g_signal_connect (G_OBJECT (object), "toggled", G_CALLBACK (cb_antialias_check_button_toggled), NULL);
+
+    /* Subpixel (rgba) hinting Combo */
+    object = gtk_builder_get_object (builder, "xft_rgba_store");
+
+    gtk_icon_size_lookup (GTK_ICON_SIZE_MENU, &menu_icon_size, &menu_icon_size);
+
+    surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, menu_icon_size * scale_factor, menu_icon_size * scale_factor);
+    cairo_surface_set_device_scale (surface, scale_factor, scale_factor);
+    gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 0, 0, surface, 1, _("None"), -1);
+    cairo_surface_destroy (surface);
+
+    surface = appearance_settings_draw_subpixel_icon (TRUE, FALSE, menu_icon_size, scale_factor);
+    gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 1, 0, surface, 1, _("RGB"), -1);
+    cairo_surface_destroy (surface);
+
+    surface = appearance_settings_draw_subpixel_icon (FALSE, FALSE, menu_icon_size, scale_factor);
+    gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 2, 0, surface, 1, _("BGR"), -1);
+    cairo_surface_destroy (surface);
+
+    surface = appearance_settings_draw_subpixel_icon (TRUE, TRUE, menu_icon_size, scale_factor);
+    gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 3, 0, surface, 1, _("Vertical RGB"), -1);
+    cairo_surface_destroy (surface);
+
+    surface = appearance_settings_draw_subpixel_icon (FALSE, TRUE, menu_icon_size, scale_factor);
+    gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 4, 0, surface, 1, _("Vertical BGR"), -1);
+    cairo_surface_destroy (surface);
+
+    object = gtk_builder_get_object (builder, "xft_rgba_combo_box");
+    appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/RGBA", NULL, builder);
+    g_signal_connect (G_OBJECT (object), "changed", G_CALLBACK (cb_rgba_style_combo_changed), NULL);
+
 #ifdef ENABLE_X11
     if (GDK_IS_X11_DISPLAY (gdk_display_get_default ()))
     {
         GObject *object2;
-        cairo_surface_t *surface;
-        gint menu_icon_size;
-        gint scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (gtk_builder_get_object (builder, "icon_theme_treeview")));
-
-        /* Hinting style */
-        object = gtk_builder_get_object (builder, "xft_hinting_style_combo_box");
-        appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/HintStyle", NULL, builder);
-        g_signal_connect (G_OBJECT (object), "changed", G_CALLBACK (cb_hinting_style_combo_changed), NULL);
-
-        /* Hinting */
-        object = gtk_builder_get_object (builder, "xft_antialias_check_button");
-        appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/Antialias", NULL, builder);
-        g_signal_connect (G_OBJECT (object), "toggled", G_CALLBACK (cb_antialias_check_button_toggled), NULL);
-
-        /* Subpixel (rgba) hinting Combo */
-        object = gtk_builder_get_object (builder, "xft_rgba_store");
-
-        gtk_icon_size_lookup (GTK_ICON_SIZE_MENU, &menu_icon_size, &menu_icon_size);
-
-        surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, menu_icon_size * scale_factor, menu_icon_size * scale_factor);
-        cairo_surface_set_device_scale (surface, scale_factor, scale_factor);
-        gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 0, 0, surface, 1, _("None"), -1);
-        cairo_surface_destroy (surface);
-
-        surface = appearance_settings_draw_subpixel_icon (TRUE, FALSE, menu_icon_size, scale_factor);
-        gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 1, 0, surface, 1, _("RGB"), -1);
-        cairo_surface_destroy (surface);
-
-        surface = appearance_settings_draw_subpixel_icon (FALSE, FALSE, menu_icon_size, scale_factor);
-        gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 2, 0, surface, 1, _("BGR"), -1);
-        cairo_surface_destroy (surface);
-
-        surface = appearance_settings_draw_subpixel_icon (TRUE, TRUE, menu_icon_size, scale_factor);
-        gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 3, 0, surface, 1, _("Vertical RGB"), -1);
-        cairo_surface_destroy (surface);
-
-        surface = appearance_settings_draw_subpixel_icon (FALSE, TRUE, menu_icon_size, scale_factor);
-        gtk_list_store_insert_with_values (GTK_LIST_STORE (object), NULL, 4, 0, surface, 1, _("Vertical BGR"), -1);
-        cairo_surface_destroy (surface);
-
-        object = gtk_builder_get_object (builder, "xft_rgba_combo_box");
-        appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/RGBA", NULL, builder);
-        g_signal_connect (G_OBJECT (object), "changed", G_CALLBACK (cb_rgba_style_combo_changed), NULL);
 
         /* DPI */
         object = gtk_builder_get_object (builder, "xft_custom_dpi_check_button");
@@ -1800,7 +1801,6 @@ appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
     else
 #endif
     {
-        gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame4")));
         gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame5")));
         gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame6")));
     }
