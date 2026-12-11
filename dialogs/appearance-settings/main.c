@@ -403,6 +403,7 @@ cb_window_scaling_factor_combo_changed (GtkComboBox *combo)
     /* Save setting */
     xfconf_channel_set_int (xsettings_channel, "/Gdk/WindowScalingFactor", active);
 }
+#endif
 
 static void
 cb_antialias_check_button_toggled (GtkToggleButton *toggle)
@@ -446,6 +447,7 @@ cb_rgba_style_combo_changed (GtkComboBox *combo)
     xfconf_channel_set_string (xsettings_channel, "/Xft/RGBA", xft_rgba_array[active]);
 }
 
+#ifdef ENABLE_X11
 static void
 cb_custom_dpi_check_button_toggled (GtkToggleButton *custom_dpi_toggle,
                                     GtkSpinButton *custom_dpi_spin)
@@ -1526,7 +1528,6 @@ appearance_settings_install_theme_cb (GtkButton *widget,
     g_free (theme);
 }
 
-#ifdef ENABLE_X11
 static cairo_surface_t *
 appearance_settings_draw_subpixel_icon (gboolean is_rgb,
                                         gboolean is_vertical,
@@ -1576,7 +1577,6 @@ appearance_settings_draw_subpixel_icon (gboolean is_rgb,
 
     return surface;
 }
-#endif
 
 static void
 appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
@@ -1736,10 +1736,7 @@ appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
     xfconf_g_property_bind (xsettings_channel, "/Gtk/MonospaceFontName", G_TYPE_STRING,
                             G_OBJECT (object), "font-name");
 
-#ifdef ENABLE_X11
-    if (GDK_IS_X11_DISPLAY (gdk_display_get_default ()))
     {
-        GObject *object2;
         cairo_surface_t *surface;
         gint menu_icon_size;
         gint scale_factor = gtk_widget_get_scale_factor (GTK_WIDGET (gtk_builder_get_object (builder, "icon_theme_treeview")));
@@ -1783,6 +1780,12 @@ appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
         object = gtk_builder_get_object (builder, "xft_rgba_combo_box");
         appearance_settings_dialog_channel_property_changed (xsettings_channel, "/Xft/RGBA", NULL, builder);
         g_signal_connect (G_OBJECT (object), "changed", G_CALLBACK (cb_rgba_style_combo_changed), NULL);
+    }
+
+#ifdef ENABLE_X11
+    if (GDK_IS_X11_DISPLAY (gdk_display_get_default ()))
+    {
+        GObject *object2;
 
         /* DPI */
         object = gtk_builder_get_object (builder, "xft_custom_dpi_check_button");
@@ -1800,7 +1803,6 @@ appearance_settings_dialog_configure_widgets (GtkBuilder *builder)
     else
 #endif
     {
-        gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame4")));
         gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame5")));
         gtk_widget_hide (GTK_WIDGET (gtk_builder_get_object (builder, "frame6")));
     }
