@@ -116,6 +116,11 @@ static void
 xfce_display_settings_wayland_update_output_mirror (XfceDisplaySettings *settings,
                                                     XfceOutput *output);
 static void
+xfce_display_settings_wayland_mirror_output (XfceDisplaySettings *settings,
+                                             guint output_id,
+                                             guint target_id,
+                                             guint mode_id);
+static void
 xfce_display_settings_wayland_extend (XfceDisplaySettings *settings,
                                       guint output_id_1,
                                       guint output_id_2,
@@ -172,6 +177,7 @@ xfce_display_settings_wayland_class_init (XfceDisplaySettingsWaylandClass *klass
     settings_class->mirror = xfce_display_settings_wayland_mirror;
     settings_class->unmirror = xfce_display_settings_wayland_unmirror;
     settings_class->update_output_mirror = xfce_display_settings_wayland_update_output_mirror;
+    settings_class->mirror_output = xfce_display_settings_wayland_mirror_output;
     settings_class->extend = xfce_display_settings_wayland_extend;
 }
 
@@ -939,6 +945,26 @@ xfce_display_settings_wayland_update_output_mirror (XfceDisplaySettings *setting
     output->y = xfwl_output->y;
     output->active = xfwl_output->enabled;
     output_set_mode_and_tranformation (output, mode, g_list_index (xfwl_output->modes, mode), xfwl_output);
+}
+
+
+
+static void
+xfce_display_settings_wayland_mirror_output (XfceDisplaySettings *settings,
+                                             guint output_id,
+                                             guint target_id,
+                                             guint mode_id)
+{
+    XfceDisplaySettingsWayland *wsettings = XFCE_DISPLAY_SETTINGS_WAYLAND (settings);
+    GPtrArray *outputs = xfce_wlr_output_manager_get_outputs (wsettings->manager);
+    XfceWlrOutput *output = g_ptr_array_index (outputs, output_id);
+    XfceWlrOutput *target = g_ptr_array_index (outputs, target_id);
+
+    output->wl_mode = get_nth_mode (wsettings, output, mode_id)->wl_mode;
+    output->transform = target->transform;
+    output->scale = target->scale;
+    output->x = target->x;
+    output->y = target->y;
 }
 
 

@@ -110,6 +110,11 @@ static void
 xfce_display_settings_x11_update_output_mirror (XfceDisplaySettings *settings,
                                                 XfceOutput *output);
 static void
+xfce_display_settings_x11_mirror_output (XfceDisplaySettings *settings,
+                                         guint output_id,
+                                         guint target_id,
+                                         guint mode_id);
+static void
 xfce_display_settings_x11_extend (XfceDisplaySettings *settings,
                                   guint output_id_1,
                                   guint output_id_2,
@@ -164,6 +169,7 @@ xfce_display_settings_x11_class_init (XfceDisplaySettingsX11Class *klass)
     settings_class->mirror = xfce_display_settings_x11_mirror;
     settings_class->unmirror = xfce_display_settings_x11_unmirror;
     settings_class->update_output_mirror = xfce_display_settings_x11_update_output_mirror;
+    settings_class->mirror_output = xfce_display_settings_x11_mirror_output;
     settings_class->extend = xfce_display_settings_x11_extend;
 }
 
@@ -652,6 +658,25 @@ xfce_display_settings_x11_update_output_mirror (XfceDisplaySettings *settings,
     output->y = randr->position[output->id].y;
     output_set_mode_and_tranformation (output, mode, randr);
     output->active = (mode != NULL);
+}
+
+
+
+static void
+xfce_display_settings_x11_mirror_output (XfceDisplaySettings *settings,
+                                         guint output_id,
+                                         guint target_id,
+                                         guint mode_id)
+{
+    XfceRandr *randr = XFCE_DISPLAY_SETTINGS_X11 (settings)->randr;
+
+    randr->mode[output_id] = mode_id;
+    randr->rotation[output_id] = randr->rotation[target_id];
+    randr->scalex[output_id] = randr->scalex[target_id];
+    randr->scaley[output_id] = randr->scaley[target_id];
+    randr->position[output_id] = randr->position[target_id];
+    randr->mirrored[output_id] = TRUE;
+    randr->mirrored[target_id] = TRUE;
 }
 
 

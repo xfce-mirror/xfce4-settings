@@ -172,6 +172,10 @@ struct _XfceDisplaySettingsClass
     void (*unmirror) (XfceDisplaySettings *settings);
     void (*update_output_mirror) (XfceDisplaySettings *settings,
                                   XfceOutput *output);
+    void (*mirror_output) (XfceDisplaySettings *settings,
+                           guint output_id,
+                           guint target_id,
+                           guint mode_id);
     void (*extend) (XfceDisplaySettings *settings,
                     guint output_id_1,
                     guint output_id_2,
@@ -291,6 +295,20 @@ void
 xfce_display_settings_mirror (XfceDisplaySettings *settings);
 void
 xfce_display_settings_unmirror (XfceDisplaySettings *settings);
+gboolean
+xfce_display_settings_can_mirror_output (XfceDisplaySettings *settings,
+                                         guint output_id,
+                                         guint target_id);
+gint
+xfce_display_settings_get_mirror_target (XfceDisplaySettings *settings,
+                                         guint output_id);
+void
+xfce_display_settings_mirror_output (XfceDisplaySettings *settings,
+                                     guint output_id,
+                                     guint target_id);
+void
+xfce_display_settings_unmirror_output (XfceDisplaySettings *settings,
+                                       guint output_id);
 void
 xfce_display_settings_extend (XfceDisplaySettings *settings,
                               guint output_id_1,
