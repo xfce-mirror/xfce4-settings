@@ -1037,9 +1037,36 @@ xfce_display_settings_save (XfceDisplaySettings *settings,
 void
 xfce_display_settings_mirror (XfceDisplaySettings *settings)
 {
+    XfceDisplaySettingsClass *klass;
+    guint *modes;
+    guint n_outputs;
+
     g_return_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings));
 
-    XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->mirror (settings);
+    klass = XFCE_DISPLAY_SETTINGS_GET_CLASS (settings);
+    modes = klass->get_clonable_modes (settings);
+    if (modes == NULL)
+    {
+        g_warn_if_reached ();
+        return;
+    }
+
+    /* the first output at the origin, untransformed, in the common size... */
+    klass->set_active (settings, 0, TRUE);
+    klass->set_mode (settings, 0, modes[0]);
+    klass->set_rotation (settings, 0, ROTATION_FLAGS_0);
+    klass->set_scale (settings, 0, 1.0);
+    klass->set_position (settings, 0, 0, 0);
+
+    /* ...and every other output mirrors it, as with "Mirror of" */
+    n_outputs = klass->get_n_outputs (settings);
+    for (guint n = 1; n < n_outputs; n++)
+    {
+        klass->set_active (settings, n, TRUE);
+        klass->mirror_output (settings, n, 0, modes[n]);
+    }
+    g_free (modes);
+
     for (GList *lp = get_instance_private (settings)->outputs; lp != NULL; lp = lp->next)
         XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->update_output_mirror (settings, lp->data);
 }

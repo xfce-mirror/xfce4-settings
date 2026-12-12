@@ -102,8 +102,8 @@ xfce_display_settings_x11_is_clonable (XfceDisplaySettings *settings);
 static void
 xfce_display_settings_x11_save (XfceDisplaySettings *settings,
                                 const gchar *scheme);
-static void
-xfce_display_settings_x11_mirror (XfceDisplaySettings *settings);
+static guint *
+xfce_display_settings_x11_get_clonable_modes (XfceDisplaySettings *settings);
 static void
 xfce_display_settings_x11_unmirror (XfceDisplaySettings *settings);
 static void
@@ -166,7 +166,7 @@ xfce_display_settings_x11_class_init (XfceDisplaySettingsX11Class *klass)
     settings_class->set_primary = xfce_display_settings_x11_set_primary;
     settings_class->is_clonable = xfce_display_settings_x11_is_clonable;
     settings_class->save = xfce_display_settings_x11_save;
-    settings_class->mirror = xfce_display_settings_x11_mirror;
+    settings_class->get_clonable_modes = xfce_display_settings_x11_get_clonable_modes;
     settings_class->unmirror = xfce_display_settings_x11_unmirror;
     settings_class->update_output_mirror = xfce_display_settings_x11_update_output_mirror;
     settings_class->mirror_output = xfce_display_settings_x11_mirror_output;
@@ -596,29 +596,22 @@ xfce_display_settings_x11_save (XfceDisplaySettings *settings,
 
 
 
-static void
-xfce_display_settings_x11_mirror (XfceDisplaySettings *settings)
+static guint *
+xfce_display_settings_x11_get_clonable_modes (XfceDisplaySettings *settings)
 {
     XfceRandr *randr = XFCE_DISPLAY_SETTINGS_X11 (settings)->randr;
     RRMode *clonable_modes = xfce_randr_clonable_modes (randr);
-    if (clonable_modes == NULL)
-    {
-        g_warn_if_reached ();
-        return;
-    }
+    guint *modes;
 
+    if (clonable_modes == NULL)
+        return NULL;
+
+    modes = g_new (guint, randr->noutput);
     for (guint n = 0; n < randr->noutput; n++)
-    {
-        randr->mode[n] = clonable_modes[n];
-        randr->mirrored[n] = TRUE;
-        randr->rotation[n] = RR_Rotate_0;
-        randr->scalex[n] = 1.0;
-        randr->scaley[n] = 1.0;
-        randr->position[n].x = 0;
-        randr->position[n].y = 0;
-    }
+        modes[n] = clonable_modes[n];
 
     g_free (clonable_modes);
+    return modes;
 }
 
 

@@ -168,7 +168,9 @@ struct _XfceDisplaySettingsClass
     gboolean (*is_clonable) (XfceDisplaySettings *settings);
     void (*save) (XfceDisplaySettings *settings,
                   const gchar *scheme);
-    void (*mirror) (XfceDisplaySettings *settings);
+    /* For each output, the id of its mode with a size every output has, or
+     * NULL if there is none; free with g_free() */
+    guint *(*get_clonable_modes) (XfceDisplaySettings *settings);
     void (*unmirror) (XfceDisplaySettings *settings);
     void (*update_output_mirror) (XfceDisplaySettings *settings,
                                   XfceOutput *output);
