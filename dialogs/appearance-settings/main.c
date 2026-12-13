@@ -21,6 +21,7 @@
 #include "xfce-revision.h"
 #endif
 
+#include "common/sun-times.h"
 #include "common/theme-utils.h"
 
 #include <cairo-gobject.h>
@@ -28,6 +29,8 @@
 #include <gtk/gtk.h>
 #include <libxfce4ui/libxfce4ui.h>
 #include <libxfce4util/libxfce4util.h>
+#include <math.h>
+#include <string.h>
 #include <xfconf/xfconf.h>
 
 #ifdef ENABLE_X11
@@ -67,6 +70,9 @@ enum
 
 /* the settings of a rule follow the standard columns of its list */
 #define SCHEDULE_COLUMN(column) (XFCE_ITEM_LIST_MODEL_COLUMN_USER + (column))
+
+/* digits after the decimal point in the latitude and longitude spins */
+#define SCHEDULE_LOCATION_DIGITS 4
 
 enum
 {
@@ -1989,6 +1995,17 @@ schedule_rule_tooltip (gchar **rule)
     return text;
 }
 
+/* e.g. "21:00" or "Sunset" */
+static const gchar *
+schedule_format_time (const gchar *time_str)
+{
+    if (g_strcmp0 (time_str, "sunrise") == 0)
+        return _("Sunrise");
+    if (g_strcmp0 (time_str, "sunset") == 0)
+        return _("Sunset");
+    return time_str;
+}
+
 /* the settings of the rule at @index and how it is shown */
 static void
 schedule_set_rule (gint index,
@@ -2003,7 +2020,7 @@ schedule_set_rule (gint index,
      * and everything in the tooltip */
     summary = schedule_describe_rule (rule);
     tooltip = schedule_rule_tooltip (rule);
-    markup = g_markup_printf_escaped ("<b>%s</b>\n%s", rule[THEME_SCHEDULE_TIME], summary != NULL ? summary : _("No change"));
+    markup = g_markup_printf_escaped ("<b>%s</b>\n%s", schedule_format_time (rule[THEME_SCHEDULE_TIME]), summary != NULL ? summary : _("No change"));
     xfce_item_list_store_set (schedule.store, index,
                               XFCE_ITEM_LIST_MODEL_COLUMN_NAME, markup,
                               XFCE_ITEM_LIST_MODEL_COLUMN_TOOLTIP, tooltip,
@@ -2020,15 +2037,24 @@ static gint
 schedule_insert_rule (gchar **rule)
 {
     gint n_items = xfce_item_list_model_get_n_items (XFCE_ITEM_LIST_MODEL (schedule.store));
-    gint minutes_since_midnight = theme_utils_parse_schedule_time (rule[THEME_SCHEDULE_TIME]);
+    gint minutes_since_midnight = sun_times_get_rule_time (rule[THEME_SCHEDULE_TIME], xsettings_channel);
     gint index;
 
     /* Place the new rule into the correct time spot: before the first rule
-     * that is later in the day */
+     * that is later in the day. Rules without a time today, e.g. at sunset
+     * on a polar day, go last. */
+    if (minutes_since_midnight < 0)
+    {
+        xfce_item_list_store_insert (schedule.store, n_items);
+        schedule_set_rule (n_items, rule);
+        return n_items;
+    }
+
     for (index = 0; index < n_items; index++)
     {
         gchar *time_str = schedule_get_value (index, THEME_SCHEDULE_TIME);
-        gboolean later = theme_utils_parse_schedule_time (time_str) > minutes_since_midnight;
+        gint index_minutes_since_midnight = sun_times_get_rule_time (time_str, xsettings_channel);
+        gboolean later = index_minutes_since_midnight > minutes_since_midnight || index_minutes_since_midnight < 0;
 
         g_free (time_str);
         if (later)
@@ -2070,7 +2096,7 @@ schedule_update_status_label (void)
     for (gint i = 0; i < n_items; i++)
     {
         gchar **rule = schedule_get_rule (i);
-        gint minutes_since_midnight = theme_utils_parse_schedule_time (rule[THEME_SCHEDULE_TIME]);
+        gint minutes_since_midnight = sun_times_get_rule_time (rule[THEME_SCHEDULE_TIME], xsettings_channel);
         gchar *description = schedule_describe_rule (rule);
 
         if (minutes_since_midnight >= 0 && description != NULL)
@@ -2176,20 +2202,36 @@ schedule_load (void)
         g_strfreev (values[c]);
 }
 
+/* sorts the rules again, as sunrise and sunset move with the location */
+static void
+schedule_reload (void)
+{
+    xfce_item_list_store_clear (schedule.store);
+    schedule_load ();
+    schedule_update_status_label ();
+}
+
 /* whether a rule other than the one at @except_index (may be -1) is at
- * @minutes_since_midnight (hours * 60 + minutes) */
+ * @new_time_str; times of the day are compared as times, so "9:00" is
+ * "09:00"; "sunrise" and "sunset" are compared as strings */
 static gboolean
-schedule_time_taken (gint minutes_since_midnight,
+schedule_time_taken (const gchar *new_time_str,
                      gint except_index)
 {
     gint n_items = xfce_item_list_model_get_n_items (XFCE_ITEM_LIST_MODEL (schedule.store));
+    gint new_minutes_since_midnight = theme_utils_parse_schedule_time (new_time_str);
     gboolean taken = FALSE;
 
     for (gint i = 0; i < n_items && !taken; i++)
     {
         gchar *time_str = schedule_get_value (i, THEME_SCHEDULE_TIME);
 
-        taken = i != except_index && theme_utils_parse_schedule_time (time_str) == minutes_since_midnight;
+        if (i == except_index)
+            taken = FALSE;
+        else if (new_minutes_since_midnight < 0)
+            taken = g_strcmp0 (time_str, new_time_str) == 0;
+        else
+            taken = theme_utils_parse_schedule_time (time_str) == new_minutes_since_midnight;
         g_free (time_str);
     }
 
@@ -2407,14 +2449,143 @@ cb_schedule_dialog_brightness (GObject *source,
     g_free (brightness);
 }
 
+/* the widgets of the rule dialog that depend on the kind of time */
+typedef struct
+{
+    GtkWidget *clock_box;
+    GtkWidget *location_box;
+    GtkWidget *latitude_spin;
+    GtkWidget *longitude_spin;
+} schedule_time_widgets;
+
+static void
+cb_schedule_dialog_time_mode_changed (GtkComboBox *time_mode_combo,
+                                      schedule_time_widgets *time_widgets)
+{
+    gboolean at_clock = g_strcmp0 (gtk_combo_box_get_active_id (time_mode_combo), "clock") == 0;
+
+    gtk_widget_set_visible (time_widgets->clock_box, at_clock);
+    gtk_widget_set_visible (time_widgets->location_box, !at_clock);
+}
+
+/* the number in a location spin, with a decimal point, a comma or the
+ * decimal separator of the locale and any number of digits, as copied from
+ * a map; FALSE and 0 if it is empty or not a number */
+static gboolean
+schedule_location_spin_parse (GtkSpinButton *spin,
+                              gdouble *value)
+{
+    gchar *text = g_strstrip (g_strdelimit (g_strdup (gtk_entry_get_text (GTK_ENTRY (spin))), ",", '.'));
+    gchar *end;
+    gboolean valid;
+
+    *value = g_strtod (text, &end);
+    valid = end != text && *end == '\0' && isfinite (*value);
+    if (!valid)
+        *value = 0.0;
+    g_free (text);
+
+    return valid;
+}
+
+static gint
+cb_schedule_location_spin_input (GtkSpinButton *spin,
+                                 gdouble *value)
+{
+    return schedule_location_spin_parse (spin, value) ? TRUE : GTK_INPUT_ERROR;
+}
+
+/* keeps an empty spin, or one that is not a number, as it is, so that OK
+ * asks for the location instead of taking 0 */
+static gboolean
+cb_schedule_location_spin_output (GtkSpinButton *spin)
+{
+    gdouble value;
+
+    return gtk_spin_button_get_value (spin) == 0.0 && !schedule_location_spin_parse (spin, &value);
+}
+
+/* empty if no location was set yet */
+static GtkWidget *
+schedule_location_spin_new (GtkWidget *box,
+                            gdouble limit,
+                            gboolean has_location,
+                            gdouble value,
+                            const gchar *unit)
+{
+    GtkWidget *spin = gtk_spin_button_new_with_range (-limit, limit, 1.0);
+
+    gtk_spin_button_set_numeric (GTK_SPIN_BUTTON (spin), FALSE);
+    gtk_spin_button_set_digits (GTK_SPIN_BUTTON (spin), SCHEDULE_LOCATION_DIGITS);
+    gtk_spin_button_set_value (GTK_SPIN_BUTTON (spin), has_location ? value : 0.0);
+    g_signal_connect (spin, "input", G_CALLBACK (cb_schedule_location_spin_input), NULL);
+    g_signal_connect (spin, "output", G_CALLBACK (cb_schedule_location_spin_output), NULL);
+    if (!has_location)
+        gtk_entry_set_text (GTK_ENTRY (spin), "");
+    gtk_entry_set_activates_default (GTK_ENTRY (spin), TRUE);
+    gtk_box_pack_start (GTK_BOX (box), spin, FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (box), gtk_label_new (unit), FALSE, FALSE, 0);
+
+    return spin;
+}
+
+/* @value as a location spin shows it */
+static gchar *
+schedule_location_format (gdouble value)
+{
+    gchar *text = g_strdup_printf ("%.*f", SCHEDULE_LOCATION_DIGITS, value);
+
+    /* GtkSpinButton shows "-0.0000" as "0.0000" */
+    if (text[0] == '-' && g_strtod (text, NULL) == 0.0)
+        memmove (text, text + 1, strlen (text));
+
+    return text;
+}
+
+/* whether @a and @b are shown the same in a location spin */
+static gboolean
+schedule_location_shown_same (gdouble a,
+                              gdouble b)
+{
+    gchar *a_str = schedule_location_format (a);
+    gchar *b_str = schedule_location_format (b);
+    gboolean same = g_strcmp0 (a_str, b_str) == 0;
+
+    g_free (a_str);
+    g_free (b_str);
+
+    return same;
+}
+
+/* TRUE if the location changed; a location saved with more digits than
+ * the spins show stays as it is unless what they show changes */
+static gboolean
+schedule_save_location (schedule_time_widgets *time_widgets)
+{
+    gdouble latitude, longitude, old_latitude, old_longitude;
+
+    latitude = gtk_spin_button_get_value (GTK_SPIN_BUTTON (time_widgets->latitude_spin));
+    longitude = gtk_spin_button_get_value (GTK_SPIN_BUTTON (time_widgets->longitude_spin));
+    if (sun_times_get_location (xsettings_channel, &old_latitude, &old_longitude)
+        && schedule_location_shown_same (latitude, old_latitude)
+        && schedule_location_shown_same (longitude, old_longitude))
+        return FALSE;
+
+    xfconf_channel_set_double (xsettings_channel, THEME_SCHEDULE_LATITUDE_PROP, latitude);
+    xfconf_channel_set_double (xsettings_channel, THEME_SCHEDULE_LONGITUDE_PROP, longitude);
+
+    return TRUE;
+}
+
 /* the dialog of the rule at @index, or of a new rule if -1 */
 static void
 schedule_edit_rule (GtkBuilder *builder,
                     gint index,
                     gchar **rule)
 {
-    GtkWidget *dialog, *grid, *box, *label, *error_label;
-    GtkWidget *hour_spin, *minute_spin, *theme_combo, *color_scheme_combo, *xfwm4_check;
+    GtkWidget *dialog, *grid, *time_box, *label, *error_label;
+    GtkWidget *time_mode_combo, *hour_spin, *minute_spin;
+    GtkWidget *theme_combo, *color_scheme_combo, *xfwm4_check;
     GtkWidget *icon_check, *icon_combo, *cursor_check, *cursor_combo;
     GtkWidget *brightness_check, *brightness_box, *brightness_spin;
     GtkWidget *command_entry;
@@ -2422,8 +2593,13 @@ schedule_edit_rule (GtkBuilder *builder,
     GDBusConnection *connection;
     GCancellable *cancellable;
     schedule_brightness_data *brightness;
+    schedule_time_widgets time_widgets = { NULL };
+    gboolean location_changed = FALSE, has_location;
+    gdouble latitude = 0.0, longitude = 0.0;
+    const gchar *time_mode;
     gchar *current;
     gint minutes_since_midnight, saved_brightness, row = 0;
+    gboolean at_sun = sun_times_is_sun_time (rule[THEME_SCHEDULE_TIME]);
 
     dialog = gtk_dialog_new_with_buttons (index < 0 ? _("Add Rule") : _("Edit Rule"),
                                           GTK_WINDOW (gtk_widget_get_toplevel (schedule.view)),
@@ -2437,19 +2613,45 @@ schedule_edit_rule (GtkBuilder *builder,
     gtk_container_set_border_width (GTK_CONTAINER (grid), 12);
     gtk_box_pack_start (GTK_BOX (gtk_dialog_get_content_area (GTK_DIALOG (dialog))), grid, TRUE, TRUE, 0);
 
-    /* time */
-    minutes_since_midnight = MAX (theme_utils_parse_schedule_time (rule[THEME_SCHEDULE_TIME]), 0);
-    box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    /* time: at a time of the day, or at sunrise or sunset */
+    time_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    time_mode_combo = gtk_combo_box_text_new ();
+    gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (time_mode_combo), "clock", _("At"));
+    /* without libgweather, only to show a rule made by a build with it */
+    if (at_sun || sun_times_can_compute ())
+    {
+        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (time_mode_combo), "sunrise", _("At sunrise"));
+        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (time_mode_combo), "sunset", _("At sunset"));
+    }
+    gtk_combo_box_set_active_id (GTK_COMBO_BOX (time_mode_combo), at_sun ? rule[THEME_SCHEDULE_TIME] : "clock");
+    gtk_box_pack_start (GTK_BOX (time_box), time_mode_combo, FALSE, FALSE, 0);
+
+    /* a rule at sunrise or sunset starts the hour and minute spins at
+     * today's time */
+    minutes_since_midnight = MAX (sun_times_get_rule_time (rule[THEME_SCHEDULE_TIME], xsettings_channel), 0);
+    time_widgets.clock_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
     hour_spin = schedule_time_spin_new (23);
     gtk_spin_button_set_value (GTK_SPIN_BUTTON (hour_spin), minutes_since_midnight / 60);
-    gtk_box_pack_start (GTK_BOX (box), hour_spin, FALSE, FALSE, 0);
-    gtk_box_pack_start (GTK_BOX (box), gtk_label_new (":"), FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (time_widgets.clock_box), hour_spin, FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (time_widgets.clock_box), gtk_label_new (":"), FALSE, FALSE, 0);
     minute_spin = schedule_time_spin_new (59);
     gtk_spin_button_set_value (GTK_SPIN_BUTTON (minute_spin), minutes_since_midnight % 60);
-    gtk_box_pack_start (GTK_BOX (box), minute_spin, FALSE, FALSE, 0);
-    label = schedule_grid_label (GTK_GRID (grid), row++, _("_Time:"), box, _("The rule applies all its settings when the clock reaches this time. A switch missed "
+    gtk_box_pack_start (GTK_BOX (time_widgets.clock_box), minute_spin, FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (time_box), time_widgets.clock_box, FALSE, FALSE, 0);
+
+    label = schedule_grid_label (GTK_GRID (grid), row++, _("_Time:"), time_box, _("The rule applies all its settings when the clock reaches this time. A switch missed "
                            "while you were logged out or the computer was asleep is made at login or on waking up."));
-    gtk_label_set_mnemonic_widget (GTK_LABEL (label), hour_spin);
+    gtk_label_set_mnemonic_widget (GTK_LABEL (label), time_mode_combo);
+
+    /* the location of sunrise and sunset, the same for all rules */
+    has_location = sun_times_get_location (xsettings_channel, &latitude, &longitude);
+    time_widgets.location_box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
+    time_widgets.latitude_spin = schedule_location_spin_new (time_widgets.location_box, 90.0, has_location, latitude, _("°N"));
+    time_widgets.longitude_spin = schedule_location_spin_new (time_widgets.location_box, 180.0, has_location, longitude, _("°E"));
+    gtk_widget_set_tooltip_text (time_widgets.location_box, _("The latitude and longitude of the place whose sunrise and sunset the rules follow, "
+                                                      "the same for all rules. South and west are negative."));
+    gtk_box_pack_start (GTK_BOX (time_box), time_widgets.location_box, FALSE, FALSE, 0);
+    g_signal_connect (time_mode_combo, "changed", G_CALLBACK (cb_schedule_dialog_time_mode_changed), &time_widgets);
 
     /* theme and color scheme */
     theme_combo = schedule_combo_new ();
@@ -2554,7 +2756,12 @@ schedule_edit_rule (GtkBuilder *builder,
 
     gtk_widget_show_all (grid);
     gtk_widget_hide (error_label);
-    gtk_widget_grab_focus (hour_spin);
+    cb_schedule_dialog_time_mode_changed (GTK_COMBO_BOX (time_mode_combo), &time_widgets);
+    /* a rule at sunrise or sunset needs the location first */
+    if (at_sun && !has_location)
+        gtk_widget_grab_focus (time_widgets.latitude_spin);
+    else
+        gtk_widget_grab_focus (at_sun ? time_mode_combo : hour_spin);
 
     while (gtk_dialog_run (GTK_DIALOG (dialog)) == GTK_RESPONSE_OK)
     {
@@ -2564,21 +2771,56 @@ schedule_edit_rule (GtkBuilder *builder,
 
         gtk_spin_button_update (GTK_SPIN_BUTTON (hour_spin));
         gtk_spin_button_update (GTK_SPIN_BUTTON (minute_spin));
-        minutes_since_midnight = gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (hour_spin)) * 60
-                                 + gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (minute_spin));
-        time_str = g_strdup_printf ("%02d:%02d", minutes_since_midnight / 60, minutes_since_midnight % 60);
-
-        if (schedule_time_taken (minutes_since_midnight, index))
+        time_mode = gtk_combo_box_get_active_id (GTK_COMBO_BOX (time_mode_combo));
+        if (g_strcmp0 (time_mode, "clock") == 0)
         {
-            gchar *text = g_strdup_printf (_("There is already a rule at %s."), time_str);
+            minutes_since_midnight = gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (hour_spin)) * 60
+                                     + gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (minute_spin));
+            time_str = g_strdup_printf ("%02d:%02d", minutes_since_midnight / 60, minutes_since_midnight % 60);
+        }
+        else
+        {
+            gdouble latitude_value, longitude_value;
+            gboolean has_latitude, has_longitude;
+
+            if (!sun_times_can_compute ())
+            {
+                /* a rule at sunrise or sunset made by a build with libgweather */
+                gtk_label_set_text (GTK_LABEL (error_label), _("This build of Xfce Settings cannot compute sunrise and sunset."));
+                gtk_widget_show (error_label);
+                continue;
+            }
+            gtk_spin_button_update (GTK_SPIN_BUTTON (time_widgets.latitude_spin));
+            gtk_spin_button_update (GTK_SPIN_BUTTON (time_widgets.longitude_spin));
+            /* only whether the text is a number: the value, limited to the
+             * range of the spin, is taken from the spin */
+            has_latitude = schedule_location_spin_parse (GTK_SPIN_BUTTON (time_widgets.latitude_spin), &latitude_value);
+            has_longitude = schedule_location_spin_parse (GTK_SPIN_BUTTON (time_widgets.longitude_spin), &longitude_value);
+            if (!has_latitude || !has_longitude)
+            {
+                gtk_label_set_text (GTK_LABEL (error_label), _("Enter the latitude and longitude of your place."));
+                gtk_widget_show (error_label);
+                gtk_widget_grab_focus (!has_latitude ? time_widgets.latitude_spin : time_widgets.longitude_spin);
+                continue;
+            }
+            time_str = g_strdup (time_mode);
+        }
+
+        if (schedule_time_taken (time_str, index))
+        {
+            gchar *text = g_strdup_printf (_("There is already a rule at %s."), schedule_format_time (time_str));
 
             gtk_label_set_text (GTK_LABEL (error_label), text);
             gtk_widget_show (error_label);
-            gtk_widget_grab_focus (hour_spin);
+            gtk_widget_grab_focus (g_strcmp0 (time_mode, "clock") == 0 ? hour_spin : time_mode_combo);
             g_free (text);
             g_free (time_str);
             continue;
         }
+
+        /* before the rule goes to the place of its time */
+        if (g_strcmp0 (time_mode, "clock") != 0 && schedule_save_location (&time_widgets))
+            location_changed = TRUE;
 
         if (gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (brightness_check)))
         {
@@ -2619,6 +2861,10 @@ schedule_edit_rule (GtkBuilder *builder,
 
     gtk_widget_destroy (dialog);
     g_object_unref (cancellable);
+
+    /* only now, as moving the rules in the list changes their indices */
+    if (location_changed)
+        schedule_reload ();
 }
 
 static gboolean

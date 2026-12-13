@@ -54,6 +54,9 @@ theme_utils_list_cursor_themes (void);
 #define THEME_SCHEDULE_PROP_PREFIX "/Xfce/ThemeSchedule/"
 #define THEME_SCHEDULE_ENABLED_PROP THEME_SCHEDULE_PROP_PREFIX "Enabled"
 #define THEME_SCHEDULE_CHECKED_PROP THEME_SCHEDULE_PROP_PREFIX "CheckedUntil"
+/* the place of the rules at sunrise and sunset, see common/sun-times.c */
+#define THEME_SCHEDULE_LATITUDE_PROP THEME_SCHEDULE_PROP_PREFIX "Latitude"
+#define THEME_SCHEDULE_LONGITUDE_PROP THEME_SCHEDULE_PROP_PREFIX "Longitude"
 
 typedef enum
 {

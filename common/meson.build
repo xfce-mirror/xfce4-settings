@@ -1,6 +1,8 @@
 libsettings_common_sources = [
   'debug.c',
   'debug.h',
+  'sun-times.c',
+  'sun-times.h',
   'theme-utils.c',
   'theme-utils.h',
 ]
@@ -46,6 +48,7 @@ libsettings_common = static_library(
     gtk,
     libxfce4util,
     xfconf,
+    libgweather,
     x11_deps,
     xrandr,
     wayland_deps,

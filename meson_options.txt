@@ -62,6 +62,13 @@ option(
 )
 
 option(
+  'libgweather',
+  type: 'feature',
+  value: 'auto',
+  description: 'Libgweather support, for theme schedule rules at sunrise and sunset',
+)
+
+option(
   'pnp-ids-path',
   type: 'string',
   value: '',
