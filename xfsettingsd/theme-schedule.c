@@ -18,11 +18,11 @@
 
 /*
  * Switches the Gtk theme, the preferred color scheme and more at fixed times
- * of the day. The rules live in the xsettings channel as parallel string
- * arrays, where a missing entry counts as "":
+ * of the day or at sunrise and sunset. The rules live in the xsettings
+ * channel as parallel string arrays, where a missing entry counts as "":
  *
  *   /Xfce/ThemeSchedule/Enabled       bool
- *   /Xfce/ThemeSchedule/Times         "HH:MM"
+ *   /Xfce/ThemeSchedule/Times         "HH:MM", "sunrise" or "sunset"
  *   /Xfce/ThemeSchedule/Themes        Gtk theme name, "" to keep it
  *   /Xfce/ThemeSchedule/ColorSchemes  "prefer-dark", "prefer-light", "default",
  *                                     "" to keep it; if missing, it follows the
@@ -39,6 +39,12 @@
  *                                     XFCE_SCHEDULE_ICON_THEME and
  *                                     XFCE_SCHEDULE_COLOR_SCHEME
  *
+ * Sunrise and sunset are those at a location set in the dialog, see
+ * common/sun-times.c:
+ *
+ *   /Xfce/ThemeSchedule/Latitude      double, degrees north
+ *   /Xfce/ThemeSchedule/Longitude     double, degrees east
+ *
  * A rule fires when the clock passes its time, so a theme picked by hand stays
  * until the next switch time and editing the rules switches nothing. The moment
  * up to which the rules were checked is kept in
@@ -52,6 +58,7 @@
 #include "theme-schedule.h"
 
 #include "common/debug.h"
+#include "common/sun-times.h"
 #include "common/theme-utils.h"
 
 #include <gio/gio.h>
@@ -381,6 +388,10 @@ xfce_theme_schedule_helper_timeout (gpointer user_data)
  * (hours * 60 + minutes) up to @now, as Unix time: today at that time if it
  * is not later than @now, else yesterday at that time. E.g. for a rule at
  * 21:00, at 22:30 it is 21:00 today and at 08:00 it is 21:00 yesterday.
+ * For a rule at sunrise or sunset, yesterday's time is taken to be today's,
+ * which is off by the change from one day to the next: a few minutes, more
+ * near the polar circles. A rule may then be applied again if the last check
+ * was within that margin after it.
  * Returns 0 if neither of the two exists in the local time zone.
  */
 static gint64
@@ -507,7 +518,7 @@ xfce_theme_schedule_helper_update (XfceThemeScheduleHelper *helper,
     passed = g_array_new (FALSE, FALSE, sizeof (PassedRule));
     for (guint i = 0; i < n_fields[THEME_SCHEDULE_TIME]; i++)
     {
-        gint minutes_since_midnight = theme_utils_parse_schedule_time (fields[THEME_SCHEDULE_TIME][i]);
+        gint minutes_since_midnight = sun_times_get_rule_time (fields[THEME_SCHEDULE_TIME][i], helper->channel);
         gboolean does_something = FALSE;
         gint64 at;
 

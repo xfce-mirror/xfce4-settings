@@ -32,6 +32,7 @@ dependency_versions = {
 
   'libxklavier': '>= 5.4',
   'colord': '>= 1.4.7',
+  'libgweather': '>= 4.0.0',
   'libnotify': '>= 0.8.3',
   'xcursor': '>= 1.2.1',
   'xkbcommon': '>= 1.6.0',
@@ -149,6 +150,12 @@ else
 endif
 
 colord = dependency('colord', version: dependency_versions['colord'], required: get_option('colord'))
+
+# sunrise and sunset for the theme schedule
+libgweather = dependency('gweather4', version: dependency_versions['libgweather'], required: get_option('libgweather'))
+if libgweather.found()
+  feature_cflags += '-DHAVE_LIBGWEATHER=1'
+endif
 
 pnp_ids_path = get_option('pnp-ids-path')
 if pnp_ids_path == ''
