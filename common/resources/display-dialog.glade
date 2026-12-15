@@ -357,21 +357,6 @@
                             <property name="position">0</property>
                           </packing>
                         </child>
-                        <child>
-                          <object class="GtkCheckButton" id="mirror-displays">
-                            <property name="label" translatable="yes">_Mirror displays</property>
-                            <property name="visible">True</property>
-                            <property name="can-focus">True</property>
-                            <property name="receives-default">False</property>
-                            <property name="use-underline">True</property>
-                            <property name="draw-indicator">True</property>
-                          </object>
-                          <packing>
-                            <property name="expand">False</property>
-                            <property name="fill">True</property>
-                            <property name="position">1</property>
-                          </packing>
-                        </child>
                       </object>
                       <packing>
                         <property name="expand">True</property>
@@ -569,6 +554,31 @@
                           </packing>
                         </child>
                         <child>
+                          <object class="GtkComboBox" id="randr-mirror-of">
+                            <property name="can-focus">False</property>
+                            <property name="margin-left">9</property>
+                            <property name="margin-bottom">3</property>
+                          </object>
+                          <packing>
+                            <property name="left-attach">2</property>
+                            <property name="top-attach">8</property>
+                          </packing>
+                        </child>
+                        <child>
+                          <object class="GtkLabel" id="label-mirror-of">
+                            <property name="can-focus">False</property>
+                            <property name="halign">start</property>
+                            <property name="margin-bottom">3</property>
+                            <property name="label" translatable="yes">Mirror _of:</property>
+                            <property name="use-underline">True</property>
+                            <property name="mnemonic-widget">randr-mirror-of</property>
+                          </object>
+                          <packing>
+                            <property name="left-attach">1</property>
+                            <property name="top-attach">8</property>
+                          </packing>
+                        </child>
+                        <child>
                           <object class="GtkImage" id="primary-indicator">
                             <property name="visible">True</property>
                             <property name="can-focus">False</property>
@@ -618,7 +628,7 @@
                           </object>
                           <packing>
                             <property name="left-attach">0</property>
-                            <property name="top-attach">8</property>
+                            <property name="top-attach">9</property>
                             <property name="width">3</property>
                           </packing>
                         </child>

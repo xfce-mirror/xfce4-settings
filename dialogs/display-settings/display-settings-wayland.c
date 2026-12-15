@@ -108,13 +108,18 @@ xfce_display_settings_wayland_is_clonable (XfceDisplaySettings *settings);
 static void
 xfce_display_settings_wayland_save (XfceDisplaySettings *settings,
                                     const gchar *scheme);
-static void
-xfce_display_settings_wayland_mirror (XfceDisplaySettings *settings);
+static guint *
+xfce_display_settings_wayland_get_clonable_modes (XfceDisplaySettings *settings);
 static void
 xfce_display_settings_wayland_unmirror (XfceDisplaySettings *settings);
 static void
 xfce_display_settings_wayland_update_output_mirror (XfceDisplaySettings *settings,
                                                     XfceOutput *output);
+static void
+xfce_display_settings_wayland_mirror_output (XfceDisplaySettings *settings,
+                                             guint output_id,
+                                             guint target_id,
+                                             guint mode_id);
 static void
 xfce_display_settings_wayland_extend (XfceDisplaySettings *settings,
                                       guint output_id_1,
@@ -169,9 +174,10 @@ xfce_display_settings_wayland_class_init (XfceDisplaySettingsWaylandClass *klass
     settings_class->set_primary = xfce_display_settings_wayland_set_primary;
     settings_class->is_clonable = xfce_display_settings_wayland_is_clonable;
     settings_class->save = xfce_display_settings_wayland_save;
-    settings_class->mirror = xfce_display_settings_wayland_mirror;
+    settings_class->get_clonable_modes = xfce_display_settings_wayland_get_clonable_modes;
     settings_class->unmirror = xfce_display_settings_wayland_unmirror;
     settings_class->update_output_mirror = xfce_display_settings_wayland_update_output_mirror;
+    settings_class->mirror_output = xfce_display_settings_wayland_mirror_output;
     settings_class->extend = xfce_display_settings_wayland_extend;
 }
 
@@ -878,29 +884,26 @@ xfce_display_settings_wayland_save (XfceDisplaySettings *settings,
 
 
 
-static void
-xfce_display_settings_wayland_mirror (XfceDisplaySettings *settings)
+static guint *
+xfce_display_settings_wayland_get_clonable_modes (XfceDisplaySettings *settings)
 {
     GPtrArray *outputs = xfce_wlr_output_manager_get_outputs (XFCE_DISPLAY_SETTINGS_WAYLAND (settings)->manager);
     XfceWlrMode **clonable_modes = get_clonable_modes (outputs);
-    if (clonable_modes == NULL)
-    {
-        g_warn_if_reached ();
-        return;
-    }
+    guint *modes;
 
+    if (clonable_modes == NULL)
+        return NULL;
+
+    /* mode ids are indices in each output's mode list */
+    modes = g_new (guint, outputs->len);
     for (guint n = 0; n < outputs->len; n++)
     {
         XfceWlrOutput *output = g_ptr_array_index (outputs, n);
-        output->enabled = TRUE;
-        output->wl_mode = clonable_modes[n]->wl_mode;
-        output->transform = ROTATION_FLAGS_0;
-        output->scale = wl_fixed_from_double (1.0);
-        output->x = 0;
-        output->y = 0;
+        modes[n] = g_list_index (output->modes, clonable_modes[n]);
     }
 
     g_free (clonable_modes);
+    return modes;
 }
 
 
@@ -939,6 +942,26 @@ xfce_display_settings_wayland_update_output_mirror (XfceDisplaySettings *setting
     output->y = xfwl_output->y;
     output->active = xfwl_output->enabled;
     output_set_mode_and_tranformation (output, mode, g_list_index (xfwl_output->modes, mode), xfwl_output);
+}
+
+
+
+static void
+xfce_display_settings_wayland_mirror_output (XfceDisplaySettings *settings,
+                                             guint output_id,
+                                             guint target_id,
+                                             guint mode_id)
+{
+    XfceDisplaySettingsWayland *wsettings = XFCE_DISPLAY_SETTINGS_WAYLAND (settings);
+    GPtrArray *outputs = xfce_wlr_output_manager_get_outputs (wsettings->manager);
+    XfceWlrOutput *output = g_ptr_array_index (outputs, output_id);
+    XfceWlrOutput *target = g_ptr_array_index (outputs, target_id);
+
+    output->wl_mode = get_nth_mode (wsettings, output, mode_id)->wl_mode;
+    output->transform = target->transform;
+    output->scale = target->scale;
+    output->x = target->x;
+    output->y = target->y;
 }
 
 

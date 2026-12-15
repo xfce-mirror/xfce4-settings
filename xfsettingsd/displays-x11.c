@@ -85,6 +85,10 @@ static XfceRRCrtc *
 xfce_displays_helper_x11_find_usable_crtc (XfceDisplaysHelperX11 *helper,
                                            XfceRROutput *output);
 static void
+xfce_displays_helper_x11_mirror_new_output (XfceDisplaysHelperX11 *helper,
+                                            XfceRRCrtc *crtc,
+                                            XfceRROutput *output);
+static void
 xfce_displays_helper_x11_get_topleftmost_pos (XfceRRCrtc *crtc,
                                               XfceDisplaysHelperX11 *helper);
 static void
@@ -764,6 +768,9 @@ screen_on_event (gpointer data)
                             }
                             xfce_displays_helper_x11_set_outputs (crtc, output);
                             crtc->changed = TRUE;
+
+                            if (action == ACTION_ON_NEW_OUTPUT_MIRROR)
+                                xfce_displays_helper_x11_mirror_new_output (helper, crtc, output);
                         }
                     }
 
@@ -1409,6 +1416,145 @@ xfce_displays_helper_x11_find_usable_crtc (XfceDisplaysHelperX11 *helper,
         g_warning ("No available CRTC for %s.", output->info->name);
 
     return crtc;
+}
+
+
+
+static const XRRModeInfo *
+xfce_displays_helper_x11_find_mode_info (XfceDisplaysHelperX11 *helper,
+                                         RRMode id)
+{
+    for (gint n = 0; n < helper->resources->nmode; ++n)
+        if (helper->resources->modes[n].id == id)
+            return &helper->resources->modes[n];
+
+    return NULL;
+}
+
+
+
+static gdouble
+xfce_displays_helper_x11_mode_rate (const XRRModeInfo *mode)
+{
+    if (mode->hTotal == 0 || mode->vTotal == 0)
+        return 0.0;
+
+    return (gdouble) mode->dotClock / ((gdouble) mode->hTotal * (gdouble) mode->vTotal);
+}
+
+
+
+/* The active CRTC a new output set to mirror shows the picture of: an
+ * existing mirror (two active CRTCs sharing an origin), preferably the one
+ * with the primary output, else the primary output's CRTC, else the CRTC at
+ * the origin, where new outputs used to go */
+static XfceRRCrtc *
+xfce_displays_helper_x11_find_mirror_target (XfceDisplaysHelperX11 *helper,
+                                             XfceRRCrtc *new_crtc)
+{
+    RROutput primary = XRRGetOutputPrimary (helper->xdisplay, GDK_WINDOW_XID (helper->root_window));
+    XfceRRCrtc *primary_crtc = NULL, *mirror = NULL, *origin = NULL;
+    gboolean primary_mirrored = FALSE;
+
+    for (guint n = 0; n < helper->crtcs->len; ++n)
+    {
+        XfceRRCrtc *crtc = g_ptr_array_index (helper->crtcs, n);
+
+        if (crtc == new_crtc || crtc->mode == None)
+            continue;
+
+        for (gint m = 0; m < crtc->noutput; ++m)
+            if (crtc->outputs[m] == primary)
+                primary_crtc = crtc;
+
+        if (origin == NULL && crtc->x == 0 && crtc->y == 0)
+            origin = crtc;
+
+        for (guint m = 0; m < helper->crtcs->len; ++m)
+        {
+            XfceRRCrtc *other = g_ptr_array_index (helper->crtcs, m);
+
+            if (other == crtc || other == new_crtc || other->mode == None
+                || other->x != crtc->x || other->y != crtc->y)
+                continue;
+
+            if (mirror == NULL)
+                mirror = crtc;
+            if (crtc == primary_crtc)
+                primary_mirrored = TRUE;
+        }
+    }
+
+    if (primary_mirrored)
+        return primary_crtc;
+    if (mirror != NULL)
+        return mirror;
+    if (primary_crtc != NULL)
+        return primary_crtc;
+
+    return origin;
+}
+
+
+
+/* Show on the new output's @crtc what an existing output shows: the same
+ * origin, rotation and scale, and a mode of the same size with the closest
+ * refresh rate. Without a matching mode or rotation, the output stays at the
+ * origin in its preferred mode. */
+static void
+xfce_displays_helper_x11_mirror_new_output (XfceDisplaysHelperX11 *helper,
+                                            XfceRRCrtc *crtc,
+                                            XfceRROutput *output)
+{
+    XfceRRCrtc *target = xfce_displays_helper_x11_find_mirror_target (helper, crtc);
+    const XRRModeInfo *target_mode, *best = NULL;
+    gdouble rate;
+
+    if (target == NULL)
+        return;
+
+    target_mode = xfce_displays_helper_x11_find_mode_info (helper, target->mode);
+    if (target_mode == NULL)
+        return;
+    rate = xfce_displays_helper_x11_mode_rate (target_mode);
+
+    for (gint n = 0; n < output->info->nmode; ++n)
+    {
+        const XRRModeInfo *mode = xfce_displays_helper_x11_find_mode_info (helper, output->info->modes[n]);
+
+        if (mode == NULL || mode->width != target_mode->width || mode->height != target_mode->height)
+            continue;
+        if (best == NULL
+            || fabs (xfce_displays_helper_x11_mode_rate (mode) - rate) < fabs (xfce_displays_helper_x11_mode_rate (best) - rate))
+            best = mode;
+    }
+
+    if (best == NULL || (crtc->rotations & target->rotation) != target->rotation)
+    {
+        xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "%s can't mirror CRTC %lu: no mode of %ux%u or rotation",
+                        output->info->name, target->id, target_mode->width, target_mode->height);
+        return;
+    }
+
+    crtc->mode = best->id;
+    crtc->rotation = target->rotation;
+    crtc->scalex = target->scalex;
+    crtc->scaley = target->scaley;
+    if ((crtc->rotation & (RR_Rotate_90 | RR_Rotate_270)) != 0)
+    {
+        crtc->width = best->height;
+        crtc->height = best->width;
+    }
+    else
+    {
+        crtc->width = best->width;
+        crtc->height = best->height;
+    }
+    crtc->x = target->x;
+    crtc->y = target->y;
+
+    xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "%s mirrors CRTC %lu at %d,%d (%ux%u)",
+                    output->info->name, target->id, crtc->x, crtc->y, best->width, best->height);
 }
 
 

@@ -488,6 +488,96 @@ xfce_displays_helper_wayland_channel_apply (XfceDisplaysHelper *_helper,
 
 
 
+static XfceWlrMode *
+get_current_mode (XfceWlrOutput *output)
+{
+    for (GList *lp = output->modes; lp != NULL; lp = lp->next)
+    {
+        XfceWlrMode *mode = lp->data;
+        if (mode->wl_mode == output->wl_mode)
+            return mode;
+    }
+
+    return NULL;
+}
+
+
+
+/* The enabled output a new output set to mirror shows the picture of: an
+ * existing mirror (two enabled outputs sharing an origin), else the output
+ * at the origin, where new outputs used to go */
+static XfceWlrOutput *
+find_mirror_target (GPtrArray *outputs)
+{
+    XfceWlrOutput *origin = NULL;
+
+    for (guint n = 0; n < outputs->len; n++)
+    {
+        XfceWlrOutput *output = g_ptr_array_index (outputs, n);
+
+        if (output->new || !output->enabled)
+            continue;
+
+        for (guint m = 0; m < outputs->len; m++)
+        {
+            XfceWlrOutput *other = g_ptr_array_index (outputs, m);
+
+            if (other != output && !other->new && other->enabled
+                && other->x == output->x && other->y == output->y)
+                return output;
+        }
+
+        if (origin == NULL && output->x == 0 && output->y == 0)
+            origin = output;
+    }
+
+    return origin;
+}
+
+
+
+/* Show on the new @output what an existing output shows: the same origin,
+ * transformation and scale, and a mode of the same size with the closest
+ * refresh rate. Without a matching mode, it stays at the origin. */
+static void
+mirror_new_output (GPtrArray *outputs,
+                   XfceWlrOutput *output)
+{
+    XfceWlrOutput *target = find_mirror_target (outputs);
+    XfceWlrMode *target_mode, *best = NULL;
+
+    if (target == NULL || (target_mode = get_current_mode (target)) == NULL)
+        return;
+
+    for (GList *lp = output->modes; lp != NULL; lp = lp->next)
+    {
+        XfceWlrMode *mode = lp->data;
+
+        if (mode->width != target_mode->width || mode->height != target_mode->height)
+            continue;
+        if (best == NULL || ABS (mode->refresh - target_mode->refresh) < ABS (best->refresh - target_mode->refresh))
+            best = mode;
+    }
+
+    if (best == NULL)
+    {
+        xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "%s can't mirror %s: no mode of %dx%d",
+                        output->name, target->name, target_mode->width, target_mode->height);
+        return;
+    }
+
+    output->wl_mode = best->wl_mode;
+    output->transform = target->transform;
+    output->scale = target->scale;
+    output->x = target->x;
+    output->y = target->y;
+
+    xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "%s mirrors %s at %d,%d (%dx%d)",
+                    output->name, target->name, output->x, output->y, best->width, best->height);
+}
+
+
+
 static void
 manager_listener (XfceWlrOutputManager *manager,
                   struct zwlr_output_manager_v1 *wl_manager,
@@ -584,6 +674,7 @@ manager_listener (XfceWlrOutputManager *manager,
                 output->enabled = TRUE;
                 output->x = 0;
                 output->y = 0;
+                mirror_new_output (outputs, output);
             }
             else if (action == ACTION_ON_NEW_OUTPUT_EXTEND)
             {

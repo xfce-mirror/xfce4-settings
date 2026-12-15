@@ -146,10 +146,25 @@ typedef struct _GrabInfo
     int grab_y;
     int output_x;
     int output_y;
+    /* The outputs mirroring the dragged one, which move with it */
+    GList *group;
 } GrabInfo;
 
 static void
-display_setting_mirror_displays_populate (XfceDisplaySettings *settings);
+grab_info_free (gpointer data)
+{
+    GrabInfo *info = data;
+
+    if (info == NULL)
+        return;
+
+    g_list_free (info->group);
+    g_free (info);
+}
+
+static void
+display_setting_mirror_of_populate (XfceDisplaySettings *settings,
+                                    guint selected_id);
 
 static void
 display_settings_minimal_profile_apply (GtkToggleButton *widget,
@@ -370,7 +385,7 @@ display_setting_scale_changed (GtkSpinButton *spinbutton,
     update_output_positions (settings, selected_id);
 
     /* Check if we're now in mirror mode */
-    display_setting_mirror_displays_populate (settings);
+    display_setting_mirror_of_populate (settings, xfce_display_settings_get_selected_output_id (settings));
 
     display_settings_changed (settings);
 }
@@ -429,7 +444,7 @@ display_setting_reflections_changed (GtkComboBox *combobox,
     update_output_positions (settings, selected_id);
 
     /* Check if we're now in mirror mode */
-    display_setting_mirror_displays_populate (settings);
+    display_setting_mirror_of_populate (settings, xfce_display_settings_get_selected_output_id (settings));
 
     display_settings_changed (settings);
 }
@@ -512,7 +527,7 @@ display_setting_rotations_changed (GtkComboBox *combobox,
     update_output_positions (settings, selected_id);
 
     /* Check if we're now in mirror mode */
-    display_setting_mirror_displays_populate (settings);
+    display_setting_mirror_of_populate (settings, xfce_display_settings_get_selected_output_id (settings));
 
     display_settings_changed (settings);
 }
@@ -671,7 +686,7 @@ display_setting_resolutions_changed (GtkComboBox *combobox,
     update_output_positions (settings, selected_id);
 
     /* Check if we're now in mirror mode */
-    display_setting_mirror_displays_populate (settings);
+    display_setting_mirror_of_populate (settings, xfce_display_settings_get_selected_output_id (settings));
 
     display_settings_changed (settings);
 }
@@ -823,70 +838,99 @@ display_setting_resolutions_populate (XfceDisplaySettings *settings,
     g_signal_handlers_unblock_by_func (combobox, display_setting_resolutions_changed, settings);
 }
 
+#define MIRROR_OF_NONE (-1)
+
 static void
-display_setting_mirror_displays_toggled (GtkToggleButton *togglebutton,
-                                         XfceDisplaySettings *settings)
+display_setting_mirror_of_changed (GtkComboBox *combobox,
+                                   XfceDisplaySettings *settings)
 {
     GtkBuilder *builder = xfce_display_settings_get_builder (settings);
-    GObject *combobox = gtk_builder_get_object (builder, "randr-outputs");
+    guint selected_id = xfce_display_settings_get_selected_output_id (settings);
+    gint target_id;
 
-    /* reset the inconsistent state, since the mirror checkbutton is being toggled */
-    if (gtk_toggle_button_get_inconsistent (togglebutton))
-        gtk_toggle_button_set_inconsistent (togglebutton, FALSE);
+    if (!display_setting_combo_box_get_value (combobox, &target_id, FALSE))
+        return;
 
-    if (gtk_toggle_button_get_active (togglebutton))
-    {
-        xfce_display_settings_mirror (settings);
-    }
+    if (target_id == MIRROR_OF_NONE)
+        xfce_display_settings_unmirror_output (settings, selected_id);
+    else if (xfce_display_settings_can_mirror_output (settings, selected_id, target_id))
+        xfce_display_settings_mirror_output (settings, selected_id, target_id);
     else
     {
-        xfce_display_settings_unmirror (settings);
+        g_warn_if_reached ();
+        return;
     }
 
-    /* Update all widgets */
-    display_settings_combobox_selection_changed (GTK_COMBO_BOX (combobox), settings);
+    initialize_connected_outputs_at_zero (settings);
+
+    /* Refresh resolution, refresh rate, rotation... of the selected output */
+    display_settings_combobox_selection_changed (GTK_COMBO_BOX (gtk_builder_get_object (builder, "randr-outputs")),
+                                                 settings);
 
     display_settings_changed (settings);
 }
 
 static void
-display_setting_mirror_displays_populate (XfceDisplaySettings *settings)
+display_setting_mirror_of_populate (XfceDisplaySettings *settings,
+                                    guint selected_id)
 {
     GtkBuilder *builder = xfce_display_settings_get_builder (settings);
-    GObject *check = gtk_builder_get_object (builder, "mirror-displays");
+    GObject *combobox = gtk_builder_get_object (builder, "randr-mirror-of");
+    GObject *label = gtk_builder_get_object (builder, "label-mirror-of");
+    guint n_outputs = xfce_display_settings_get_n_outputs (settings);
+    gint mirrored = xfce_display_settings_get_mirror_target (settings, selected_id);
+    GtkTreeModel *model;
+    GtkTreeIter iter;
+    guint n_rows = 1; /* "None" */
 
-    if (xfce_display_settings_get_n_outputs (settings) > 1)
-        gtk_widget_show (GTK_WIDGET (check));
-    else
+    /* Not part of the minimal dialog, and not set up yet early on */
+    if (combobox == NULL || label == NULL || gtk_combo_box_get_model (GTK_COMBO_BOX (combobox)) == NULL)
+        return;
+
+    if (n_outputs <= 1)
     {
-        gtk_widget_hide (GTK_WIDGET (check));
+        gtk_widget_hide (GTK_WIDGET (combobox));
+        gtk_widget_hide (GTK_WIDGET (label));
         return;
     }
-
-    gtk_widget_set_sensitive (GTK_WIDGET (check), xfce_display_settings_is_clonable (settings));
-    gtk_toggle_button_set_inconsistent (GTK_TOGGLE_BUTTON (check), FALSE);
+    gtk_widget_show (GTK_WIDGET (combobox));
+    gtk_widget_show (GTK_WIDGET (label));
 
     /* Block the "changed" signal to avoid triggering the confirmation dialog */
-    g_signal_handlers_block_by_func (check, display_setting_mirror_displays_toggled, settings);
+    g_signal_handlers_block_by_func (combobox, display_setting_mirror_of_changed, settings);
 
-    switch (xfce_display_settings_get_mirrored_state (settings))
+    model = gtk_combo_box_get_model (GTK_COMBO_BOX (combobox));
+    gtk_list_store_clear (GTK_LIST_STORE (model));
+
+    gtk_list_store_append (GTK_LIST_STORE (model), &iter);
+    gtk_list_store_set (GTK_LIST_STORE (model), &iter,
+                        COLUMN_COMBO_NAME, _("None"),
+                        COLUMN_COMBO_VALUE, MIRROR_OF_NONE, -1);
+    gtk_combo_box_set_active_iter (GTK_COMBO_BOX (combobox), &iter);
+
+    for (guint n = 0; n < n_outputs; n++)
     {
-        case MIRRORED_STATE_NONE:
-            gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check), FALSE);
-            break;
-        case MIRRORED_STATE_MIRRORED:
-            gtk_toggle_button_set_inconsistent (GTK_TOGGLE_BUTTON (check), TRUE);
-            break;
-        case MIRRORED_STATE_CLONED:
-            gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check), TRUE);
-            break;
-        default:
-            g_warn_if_reached ();
-            break;
+        gchar *name;
+
+        if (!xfce_display_settings_can_mirror_output (settings, selected_id, n))
+            continue;
+
+        name = g_strdup_printf ("%d - %s", n + 1, xfce_display_settings_get_friendly_name (settings, n));
+        gtk_list_store_append (GTK_LIST_STORE (model), &iter);
+        gtk_list_store_set (GTK_LIST_STORE (model), &iter,
+                            COLUMN_COMBO_NAME, name,
+                            COLUMN_COMBO_VALUE, (gint) n, -1);
+        g_free (name);
+        n_rows++;
+
+        if ((gint) n == mirrored)
+            gtk_combo_box_set_active_iter (GTK_COMBO_BOX (combobox), &iter);
     }
 
-    /* Unblock the signal */
-    g_signal_handlers_unblock_by_func (check, display_setting_mirror_displays_toggled, settings);
+    gtk_widget_set_sensitive (GTK_WIDGET (combobox), n_rows > 1);
+    gtk_widget_set_sensitive (GTK_WIDGET (label), n_rows > 1);
+
+    g_signal_handlers_unblock_by_func (combobox, display_setting_mirror_of_changed, settings);
 }
 
 static gboolean
@@ -1051,7 +1095,7 @@ display_settings_combobox_selection_changed (GtkComboBox *combobox,
         display_setting_rotations_populate (settings, selected_id);
         display_setting_reflections_populate (settings, selected_id);
         display_setting_scale_populate (settings, selected_id);
-        display_setting_mirror_displays_populate (settings);
+        display_setting_mirror_of_populate (settings, selected_id);
 
         /* redraw the two (old active, new active) popups */
         if (WINDOWING_IS_X11 () || gtk_layer_is_supported ())
@@ -1735,7 +1779,7 @@ display_settings_dialog_new (XfceDisplaySettings *settings)
     GObject *treeview;
     GObject *combobox;
     GtkCellRenderer *renderer;
-    GObject *label, *check, *primary, *mirror, *identify, *primary_indicator;
+    GObject *label, *check, *primary, *identify, *primary_indicator;
     GObject *spinbutton;
     GtkWidget *button;
     GtkTreeSelection *selection;
@@ -1770,19 +1814,11 @@ display_settings_dialog_new (XfceDisplaySettings *settings)
 
     /* Setup the combo boxes */
     check = gtk_builder_get_object (builder, "output-on");
-    mirror = gtk_builder_get_object (builder, "mirror-displays");
     g_signal_connect (G_OBJECT (check), "state-set", G_CALLBACK (display_setting_output_toggled), settings);
-    g_signal_connect (G_OBJECT (mirror), "toggled", G_CALLBACK (display_setting_mirror_displays_toggled), settings);
     if (xfce_display_settings_get_n_outputs (settings) > 1)
-    {
         gtk_widget_show (GTK_WIDGET (check));
-        gtk_widget_show (GTK_WIDGET (mirror));
-    }
     else
-    {
         gtk_widget_hide (GTK_WIDGET (check));
-        gtk_widget_hide (GTK_WIDGET (mirror));
-    }
 
     /* Set up primary monitor widgets */
     primary = gtk_builder_get_object (builder, "primary");
@@ -1823,6 +1859,10 @@ display_settings_dialog_new (XfceDisplaySettings *settings)
     display_settings_combo_box_create (GTK_COMBO_BOX (combobox), FALSE);
     gtk_widget_show (GTK_WIDGET (combobox));
     g_signal_connect (G_OBJECT (combobox), "changed", G_CALLBACK (display_setting_reflections_changed), settings);
+
+    combobox = gtk_builder_get_object (builder, "randr-mirror-of");
+    display_settings_combo_box_create (GTK_COMBO_BOX (combobox), FALSE);
+    g_signal_connect (G_OBJECT (combobox), "changed", G_CALLBACK (display_setting_mirror_of_changed), settings);
 
     display_settings_aspect_ratios_populate ();
     combobox = gtk_builder_get_object (builder, "randr-resolution");
@@ -2367,7 +2407,8 @@ get_output_rect (XfceOutput *output,
 
 static gboolean
 output_overlaps (GList *outputs,
-                 XfceOutput *output)
+                 XfceOutput *output,
+                 XfceOutput *moving)
 {
     GdkRectangle output_rect;
 
@@ -2379,6 +2420,13 @@ output_overlaps (GList *outputs,
         if (other != output)
         {
             GdkRectangle other_rect;
+
+            /* Outputs sharing an origin mirror each other on purpose; only
+             * the output being dragged must not land on another one */
+            if (output != moving && other != moving
+                && other->x == output->x && other->y == output->y)
+                continue;
+
             get_output_rect (other, &other_rect);
             if (gdk_rectangle_intersect (&output_rect, &other_rect, NULL))
                 return TRUE;
@@ -2390,12 +2438,13 @@ output_overlaps (GList *outputs,
 
 static gboolean
 xfce_rr_config_is_aligned (GList *outputs,
-                           GArray *edges)
+                           GArray *edges,
+                           XfceOutput *moving)
 {
     for (GList *list = outputs; list != NULL; list = list->next)
     {
         XfceOutput *output = list->data;
-        if (!output_is_aligned (output, edges) || output_overlaps (outputs, output))
+        if (!output_is_aligned (output, edges) || output_overlaps (outputs, output, moving))
             return FALSE;
     }
 
@@ -2491,10 +2540,17 @@ keep_output_snapped (XfceOutput *output,
                      GrabInfo *info,
                      XfceDisplaySettings *settings)
 {
-    GList *outputs = xfce_display_settings_get_outputs (settings);
+    GList *outputs = NULL;
     double scale = compute_scale (settings);
     int new_x, new_y;
     GArray *edges, *snaps;
+
+    /* The outputs mirroring the dragged one follow it: snap and check
+     * overlaps without them */
+    for (GList *lp = xfce_display_settings_get_outputs (settings); lp != NULL; lp = lp->next)
+        if (g_list_find (info->group, lp->data) == NULL)
+            outputs = g_list_prepend (outputs, lp->data);
+    outputs = g_list_reverse (outputs);
 
     new_x = info->output_x + (event->x - info->grab_x) / scale;
     new_y = info->output_y + (event->y - info->grab_y) / scale;
@@ -2524,7 +2580,7 @@ keep_output_snapped (XfceOutput *output,
         g_array_set_size (new_edges, 0);
         list_edges (outputs, new_edges);
 
-        if (xfce_rr_config_is_aligned (outputs, new_edges))
+        if (xfce_rr_config_is_aligned (outputs, new_edges, output))
         {
             g_array_free (new_edges, TRUE);
             break;
@@ -2539,6 +2595,14 @@ keep_output_snapped (XfceOutput *output,
 
     g_array_free (snaps, TRUE);
     g_array_free (edges, TRUE);
+    g_list_free (outputs);
+
+    for (GList *lp = info->group; lp != NULL; lp = lp->next)
+    {
+        XfceOutput *member = lp->data;
+        member->x = output->x;
+        member->y = output->y;
+    }
 }
 
 static void
@@ -2578,13 +2642,19 @@ on_output_event (FooScrollArea *area,
             info->grab_y = event->y;
             info->output_x = output->x;
             info->output_y = output->y;
+            for (GList *lp = xfce_display_settings_get_outputs (settings); lp != NULL; lp = lp->next)
+            {
+                XfceOutput *other = lp->data;
+                if (other != output && xfce_display_settings_is_mirrored (settings, output->id, other->id))
+                    info->group = g_list_prepend (info->group, other);
+            }
 
             tooltip_text = g_strdup_printf (_("(%i, %i)"), output->x, output->y);
             set_monitors_tooltip (settings, tooltip_text);
             g_free (tooltip_text);
 
             output->user_data = info;
-            output->free_user_data = g_free;
+            output->free_user_data = grab_info_free;
         }
 
         foo_scroll_area_invalidate (area);
@@ -2604,7 +2674,7 @@ on_output_event (FooScrollArea *area,
 
                 foo_scroll_area_end_grab (area);
                 set_monitors_tooltip (settings, NULL);
-                g_clear_pointer (&output->user_data, g_free);
+                g_clear_pointer (&output->user_data, grab_info_free);
                 initialize_connected_outputs_at_zero (settings);
                 display_settings_changed (settings);
             }

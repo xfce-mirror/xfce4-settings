@@ -37,6 +37,7 @@
 #include "common/display-profiles.h"
 
 #include <libxfce4util/libxfce4util.h>
+#include <math.h>
 
 #ifdef HAVE_GTK_LAYER_SHELL
 #include <gtk-layer-shell.h>
@@ -1036,9 +1037,36 @@ xfce_display_settings_save (XfceDisplaySettings *settings,
 void
 xfce_display_settings_mirror (XfceDisplaySettings *settings)
 {
+    XfceDisplaySettingsClass *klass;
+    guint *modes;
+    guint n_outputs;
+
     g_return_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings));
 
-    XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->mirror (settings);
+    klass = XFCE_DISPLAY_SETTINGS_GET_CLASS (settings);
+    modes = klass->get_clonable_modes (settings);
+    if (modes == NULL)
+    {
+        g_warn_if_reached ();
+        return;
+    }
+
+    /* the first output at the origin, untransformed, in the common size... */
+    klass->set_active (settings, 0, TRUE);
+    klass->set_mode (settings, 0, modes[0]);
+    klass->set_rotation (settings, 0, ROTATION_FLAGS_0);
+    klass->set_scale (settings, 0, 1.0);
+    klass->set_position (settings, 0, 0, 0);
+
+    /* ...and every other output mirrors it, as with "Mirror of" */
+    n_outputs = klass->get_n_outputs (settings);
+    for (guint n = 1; n < n_outputs; n++)
+    {
+        klass->set_active (settings, n, TRUE);
+        klass->mirror_output (settings, n, 0, modes[n]);
+    }
+    g_free (modes);
+
     for (GList *lp = get_instance_private (settings)->outputs; lp != NULL; lp = lp->next)
         XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->update_output_mirror (settings, lp->data);
 }
@@ -1052,6 +1080,134 @@ xfce_display_settings_unmirror (XfceDisplaySettings *settings)
     XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->unmirror (settings);
     for (GList *lp = get_instance_private (settings)->outputs; lp != NULL; lp = lp->next)
         XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->update_output_mirror (settings, lp->data);
+}
+
+
+
+static XfceOutput *
+get_nth_output (XfceDisplaySettings *settings,
+                guint output_id)
+{
+    GList *lp = g_list_nth (get_instance_private (settings)->outputs, output_id);
+    return lp != NULL ? lp->data : NULL;
+}
+
+
+
+/* The mode of @output with the size of @target's current mode, with the
+ * refresh rate closest to the one @output runs at now */
+static XfceMode *
+find_mirror_mode (XfceOutput *output,
+                  XfceOutput *target)
+{
+    XfceMode *best = NULL;
+    gdouble rate = output->mode != NULL ? output->mode->rate : G_MAXDOUBLE;
+
+    for (guint n = 0; n < output->n_modes; n++)
+    {
+        XfceMode *mode = output->modes[n];
+
+        if (mode->width != target->mode->width || mode->height != target->mode->height)
+            continue;
+        if (best == NULL || fabs (mode->rate - rate) < fabs (best->rate - rate))
+            best = mode;
+    }
+
+    return best;
+}
+
+
+
+/* Whether @output_id can show the same picture as @target_id: both are active,
+ * @output_id supports the target's rotation and reflection, and has a mode of
+ * the same size */
+gboolean
+xfce_display_settings_can_mirror_output (XfceDisplaySettings *settings,
+                                         guint output_id,
+                                         guint target_id)
+{
+    XfceOutput *output, *target;
+
+    g_return_val_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings), FALSE);
+
+    if (output_id == target_id
+        || !xfce_display_settings_is_active (settings, output_id)
+        || !xfce_display_settings_is_active (settings, target_id))
+        return FALSE;
+
+    output = get_nth_output (settings, output_id);
+    target = get_nth_output (settings, target_id);
+    if (output == NULL || target == NULL || target->mode == NULL)
+        return FALSE;
+
+    if ((xfce_display_settings_get_rotations (settings, output_id) & target->rotation) != target->rotation)
+        return FALSE;
+
+    return find_mirror_mode (output, target) != NULL;
+}
+
+
+
+/* The first other active output @output_id mirrors, or -1 */
+gint
+xfce_display_settings_get_mirror_target (XfceDisplaySettings *settings,
+                                         guint output_id)
+{
+    guint n_outputs;
+
+    g_return_val_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings), -1);
+
+    n_outputs = xfce_display_settings_get_n_outputs (settings);
+    for (guint n = 0; n < n_outputs; n++)
+        if (n != output_id && xfce_display_settings_is_mirrored (settings, output_id, n))
+            return n;
+
+    return -1;
+}
+
+
+
+/* Make @output_id show what @target_id shows: the target's origin, rotation,
+ * reflection and scale, and a mode of the same size */
+void
+xfce_display_settings_mirror_output (XfceDisplaySettings *settings,
+                                     guint output_id,
+                                     guint target_id)
+{
+    XfceMode *mode;
+
+    g_return_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings));
+    g_return_if_fail (xfce_display_settings_can_mirror_output (settings, output_id, target_id));
+
+    mode = find_mirror_mode (get_nth_output (settings, output_id), get_nth_output (settings, target_id));
+    XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->mirror_output (settings, output_id, target_id, mode->id);
+    XFCE_DISPLAY_SETTINGS_GET_CLASS (settings)->update_output_mirror (settings, get_nth_output (settings, output_id));
+}
+
+
+
+/* Stop @output_id mirroring: place it right of the other active outputs */
+void
+xfce_display_settings_unmirror_output (XfceDisplaySettings *settings,
+                                       guint output_id)
+{
+    guint n_outputs;
+    GdkRectangle geom;
+    gint right = 0;
+
+    g_return_if_fail (XFCE_IS_DISPLAY_SETTINGS (settings));
+
+    n_outputs = xfce_display_settings_get_n_outputs (settings);
+    for (guint n = 0; n < n_outputs; n++)
+    {
+        if (n == output_id || !xfce_display_settings_is_active (settings, n))
+            continue;
+        xfce_display_settings_get_geometry (settings, n, &geom);
+        right = MAX (right, geom.x + geom.width);
+    }
+
+    xfce_display_settings_get_geometry (settings, output_id, &geom);
+    xfce_display_settings_set_position (settings, output_id, right, geom.y);
 }
 
 
