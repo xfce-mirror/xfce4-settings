@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Xfce4-settings\n"
 "Report-Msgid-Bugs-To: https://gitlab.xfce.org/\n"
-"POT-Creation-Date: 2026-11-13 00:55+0100\n"
+"POT-Creation-Date: 2026-11-24 00:56+0100\n"
 "PO-Revision-Date: 2013-07-02 20:47+0000\n"
 "Last-Translator: Seong-ho Cho <darkcircle.0426@gmail.com>, 2011-2020,2022-2024,2026\n"
 "Language-Team: Korean (http://app.transifex.com/xfce/xfce4-settings/language/ko/)\n"
@@ -262,7 +262,7 @@ msgstr "마우스(_M)"
 #: common/resources/mouse-dialog.glade:63
 #: common/resources/mouse-dialog.glade:126
 #: common/resources/mouse-dialog.glade:152
-#: dialogs/appearance-settings/main.c:1756 dialogs/display-settings/main.c:82
+#: dialogs/appearance-settings/main.c:1764 dialogs/display-settings/main.c:82
 #: dialogs/display-settings/main.c:90 dialogs/mouse-settings/main.c:745
 msgid "None"
 msgstr "없음"
@@ -319,11 +319,11 @@ msgstr "추가(_A)"
 
 #: common/resources/appearance-dialog.glade:229
 msgid "What the style changes"
-msgstr ""
+msgstr "모양새 변경 요소"
 
 #: common/resources/appearance-dialog.glade:233
 msgid "Further Information"
-msgstr ""
+msgstr "추가 정보"
 
 #: common/resources/appearance-dialog.glade:262
 msgid "Set matching <a href=\"xfwm4-settings:\">Xfwm4 theme</a> if there is one"
@@ -559,8 +559,8 @@ msgstr "장치에 프로파일 추가"
 #. Create cancel button
 #: common/resources/color-dialog.glade:529
 #: common/resources/keyboard-dialog.glade:71
-#: dialogs/appearance-settings/main.c:1493
-#: dialogs/appearance-settings/main.c:2331 dialogs/color-settings/main.c:126
+#: dialogs/appearance-settings/main.c:1501
+#: dialogs/appearance-settings/main.c:2430 dialogs/color-settings/main.c:126
 #: dialogs/keyboard-settings/command-dialog.c:102
 #: dialogs/keyboard-settings/command-dialog.c:265
 #: dialogs/mime-settings/xfce-mime-helper-chooser.c:419
@@ -571,7 +571,7 @@ msgstr "취소(_C)"
 
 #: common/resources/color-dialog.glade:543
 #: common/resources/keyboard-dialog.glade:86
-#: dialogs/appearance-settings/main.c:2331
+#: dialogs/appearance-settings/main.c:2430
 #: dialogs/keyboard-settings/command-dialog.c:106
 #: dialogs/mime-settings/xfce-mime-helper-chooser.c:571
 #: dialogs/mime-settings/xfce-mime-helper-launcher-dialog.c:102
@@ -1157,23 +1157,23 @@ msgstr "태블릿(_L)"
 msgid ""
 "Touchscreen devices may be mapped incorrectly in multimonitor setups. These "
 "settings can be used to manually adjust the mapping."
-msgstr ""
+msgstr "다중 모니터 설정에서 터치 화면 장치를 제대로 대응 설정하지 못할 수도 있습니다. 이 설정은 장치와 화면의 대응을 직접 설정할 때 활용할 수 있습니다."
 
 #: common/resources/mouse-dialog.glade:1111
 msgid "Assign to monitor:"
-msgstr ""
+msgstr "모니터에 할당:"
 
 #: common/resources/mouse-dialog.glade:1124
 msgid "Relative rotation:"
-msgstr ""
+msgstr "상대 회전:"
 
 #: common/resources/mouse-dialog.glade:1156
 msgid "Relative reflection:"
-msgstr ""
+msgstr "상대 반전:"
 
 #: common/resources/mouse-dialog.glade:1243
 msgid "Touchscreen"
-msgstr ""
+msgstr "터치 화면"
 
 #: common/resources/mouse-dialog.glade:1263
 msgid "_Devices"
@@ -1219,17 +1219,17 @@ msgstr "두번 누르기"
 
 #: common/resources/mouse-dialog.glade:1465
 msgid "_Paste selection on middle click"
-msgstr ""
+msgstr "가운데 단추로 선택한 항목 붙여넣기(_P)"
 
 #: common/resources/mouse-dialog.glade:1469
 msgid ""
 "Paste the current selection (not the clipboard) using the middle mouse "
 "button."
-msgstr ""
+msgstr "(클립보드가 아닌) 현재 선택 내용을 가운데 마우스 단추로 붙여넣습니다."
 
 #: common/resources/mouse-dialog.glade:1488
 msgid "Paste"
-msgstr ""
+msgstr "붙여넣기"
 
 #: common/resources/mouse-dialog.glade:1510
 msgid "_Behavior"
@@ -1308,7 +1308,7 @@ msgid "Version information"
 msgstr "버전 정보"
 
 #: dialogs/accessibility-settings/main.c:214
-#: dialogs/appearance-settings/main.c:2647 dialogs/color-settings/main.c:1463
+#: dialogs/appearance-settings/main.c:2787 dialogs/color-settings/main.c:1463
 #: dialogs/display-settings/main.c:3372 dialogs/keyboard-settings/main.c:89
 #: dialogs/mime-settings/main.c:78
 #: dialogs/mime-settings/xfce-mime-helper-main.c:153
@@ -1319,7 +1319,7 @@ msgid "Type '%s --help' for usage."
 msgstr "사용 방법을 보려면 '%s --help'를 입력하십시오."
 
 #: dialogs/accessibility-settings/main.c:233
-#: dialogs/appearance-settings/main.c:2666 dialogs/color-settings/main.c:1482
+#: dialogs/appearance-settings/main.c:2806 dialogs/color-settings/main.c:1482
 #: dialogs/display-settings/main.c:3391 dialogs/keyboard-settings/main.c:105
 #: dialogs/mime-settings/main.c:97 dialogs/mouse-settings/main.c:1824
 #: xfce4-settings-editor/main.c:137 xfce4-settings-manager/main.c:76
@@ -1328,7 +1328,7 @@ msgid "The Xfce development team. All rights reserved."
 msgstr "Xfce 개발 팀. All rights reserved."
 
 #: dialogs/accessibility-settings/main.c:234
-#: dialogs/appearance-settings/main.c:2667 dialogs/color-settings/main.c:1483
+#: dialogs/appearance-settings/main.c:2807 dialogs/color-settings/main.c:1483
 #: dialogs/display-settings/main.c:3392 dialogs/keyboard-settings/main.c:106
 #: dialogs/mime-settings/main.c:98 dialogs/mouse-settings/main.c:1825
 #: xfce4-settings-editor/main.c:138 xfce4-settings-manager/main.c:77
@@ -1347,18 +1347,18 @@ msgid ""
 "readers;magnifiers;a11y;i18n;l10n;AT-SPI;ATK;impairment;"
 msgstr "assistive;보조;도우미;technologies;기술;keys;키;sticky;끈적이;bounce;튕김;emulation;에뮬레이션;흉내;screen readers;화면 읽기;화면읽기;화면리더;화면리더기;magnifiers;돋보기;a11y;접근성;i18n;국제화;l10n;지역화;AT-SPI;ATK;impairment;장애;"
 
-#: dialogs/appearance-settings/main.c:367
+#: dialogs/appearance-settings/main.c:375
 msgid "Failed to display Xfwm4 Settings"
 msgstr "Xfwm4 설정 표시에 실패했습니다"
 
-#: dialogs/appearance-settings/main.c:607
+#: dialogs/appearance-settings/main.c:615
 msgid ""
 "No sound themes found. Install themes in /usr/share/sounds or "
 "~/.local/share/sounds"
 msgstr "소리 테마가 없습니다. /usr/share/sounds 또는 ~/.local/share/sounds 에 테마를 설치하십시오"
 
 #. If the theme has no cache, mention this in the tooltip
-#: dialogs/appearance-settings/main.c:785
+#: dialogs/appearance-settings/main.c:793
 #, c-format
 msgid ""
 "Warning: this icon theme has no cache file. You can create this by running "
@@ -1367,139 +1367,145 @@ msgstr "경고: 이 아이콘 테마에 캐시 파일이 없습니다. 터미널
 
 #. If the theme is known to be incomplete (does not follow fd.org standards),
 #. mention this in the tooltip
-#: dialogs/appearance-settings/main.c:792
+#: dialogs/appearance-settings/main.c:800
 msgid "Warning: this icon theme is incomplete. Some icons will be missing."
 msgstr "경고: 이 아이콘 테마는 완성본이 아닙니다. 일부 아이콘이 빠져있습니다."
 
 #. These actually are no full themes by purpose
-#: dialogs/appearance-settings/main.c:797
+#: dialogs/appearance-settings/main.c:805
 msgid ""
 "Warning: this icon theme is incomplete. It only provides a base set of icons"
 " from which other themes can inherit."
 msgstr "경고: 이 아이콘 테마는 완성본이 아닙니다. 다른 아이콘 테마에서 끌어다 쓸 수 있는 아이콘 기본 세트만 제공합니다."
 
-#: dialogs/appearance-settings/main.c:1382
+#: dialogs/appearance-settings/main.c:1390
 msgid "File is too large, installation aborted"
 msgstr "파일이 너무 커서 설치를 취소했습니다"
 
-#: dialogs/appearance-settings/main.c:1387
+#: dialogs/appearance-settings/main.c:1395
 msgid "Failed to create temporary directory"
 msgstr "임시 디렉터리 만들기에 실패했습니다"
 
-#: dialogs/appearance-settings/main.c:1392
+#: dialogs/appearance-settings/main.c:1400
 msgid "Failed to extract archive"
 msgstr "아카이브를 추출하는데 실패했습니다"
 
-#: dialogs/appearance-settings/main.c:1397
+#: dialogs/appearance-settings/main.c:1405
 msgid "Unknown format, only archives and directories are supported"
 msgstr "알 수 없는 형식이며, 아카이브와 디렉터리만 지원합니다"
 
-#: dialogs/appearance-settings/main.c:1402
+#: dialogs/appearance-settings/main.c:1410
 msgid "Not a valid theme package"
 msgstr "올바른 테마 팩이 아닙니다"
 
-#: dialogs/appearance-settings/main.c:1407
+#: dialogs/appearance-settings/main.c:1415
 #, c-format
 msgid "An unknown error, exit code is %d"
 msgstr "알 수 없는 오류, 마침 코드는 %d 입니다"
 
-#: dialogs/appearance-settings/main.c:1414
+#: dialogs/appearance-settings/main.c:1422
 msgid "Failed to install theme"
 msgstr "테마 설치에 실패했습니다"
 
-#: dialogs/appearance-settings/main.c:1461
+#: dialogs/appearance-settings/main.c:1469
 msgid ""
 "The theme used for Xfce and other GTK applications. Some themes only affect GTK2/GTK3 applications, other themes as well affect GTK4 applications. Additional themes e.g. can be installed by the package manager of your distribution.\n"
 "\n"
 "Choosing a dark theme will set a GTK \"prefer-dark\" setting. Foreign applications can follow that setting, though not all of them will do so, depending on the used toolkit and the application preferences."
-msgstr ""
+msgstr "Xfce와 기타 GTK 앱에서 활용하는 테마입니다. 일부 테마는 GTK2/GTK3 앱에서만 동작하며, 다른 테마는 GTK4 앱에서만 동작할 수도 있습니다. 추가 테마는 배포판의 패키지 관리자로 설치할 수 있습니다.\n\n어두움 테마는 \"어두움-선호\"로 선택합니다. 외부 프로그램 모두가 그런 것은 아니지만 사용한 저작 도구와 앱 설정에 따라 해당 설정을 따를 수 있습니다."
 
-#: dialogs/appearance-settings/main.c:1491
+#: dialogs/appearance-settings/main.c:1499
 #, c-format
 msgid "Install %s theme"
 msgstr "%s 테마 설치"
 
-#: dialogs/appearance-settings/main.c:1494
+#: dialogs/appearance-settings/main.c:1502
 #: dialogs/keyboard-settings/command-dialog.c:266
 #: dialogs/mime-settings/xfce-mime-helper-chooser.c:420
 msgid "_Open"
 msgstr "열기(_O)"
 
-#: dialogs/appearance-settings/main.c:1760
+#: dialogs/appearance-settings/main.c:1768
 msgid "RGB"
 msgstr "RGB"
 
-#: dialogs/appearance-settings/main.c:1764
+#: dialogs/appearance-settings/main.c:1772
 msgid "BGR"
 msgstr "BGR"
 
-#: dialogs/appearance-settings/main.c:1768
+#: dialogs/appearance-settings/main.c:1776
 msgid "Vertical RGB"
 msgstr "수직 RGB"
 
-#: dialogs/appearance-settings/main.c:1772
+#: dialogs/appearance-settings/main.c:1780
 msgid "Vertical BGR"
 msgstr "수직 BGR"
 
 #. TRANSLATORS: keep this lowercase, it is part of a list
-#: dialogs/appearance-settings/main.c:1906
+#: dialogs/appearance-settings/main.c:1915
 msgid "dark color scheme"
-msgstr ""
+msgstr "어두움 색상 스킴"
 
 #. TRANSLATORS: keep this lowercase, it is part of a list
-#: dialogs/appearance-settings/main.c:1909
+#: dialogs/appearance-settings/main.c:1918
 msgid "light color scheme"
-msgstr ""
-
-#. TRANSLATORS: keep this lowercase, it is part of a list
-#: dialogs/appearance-settings/main.c:1912
-msgid "default color scheme"
-msgstr ""
-
-#. TRANSLATORS: keep this lowercase, it is part of a list
-#: dialogs/appearance-settings/main.c:1917
-#, c-format
-msgid "icons: %s"
-msgstr ""
+msgstr "밝음 색상 스킴"
 
 #. TRANSLATORS: keep this lowercase, it is part of a list
 #: dialogs/appearance-settings/main.c:1921
-#, c-format
-msgid "cursor: %s"
-msgstr ""
+msgid "default color scheme"
+msgstr "기본 색상 스킴"
 
 #. TRANSLATORS: keep this lowercase, it is part of a list
-#: dialogs/appearance-settings/main.c:1925
+#: dialogs/appearance-settings/main.c:1926
+#, c-format
+msgid "icons: %s"
+msgstr "아이콘: %s"
+
+#. TRANSLATORS: keep this lowercase, it is part of a list
+#: dialogs/appearance-settings/main.c:1930
+#, c-format
+msgid "cursor: %s"
+msgstr "커서: %s"
+
+#. TRANSLATORS: keep this lowercase, it is part of a list
+#: dialogs/appearance-settings/main.c:1934
+#, c-format
+msgid "brightness: %d%%"
+msgstr "밝기: %d%%"
+
+#. TRANSLATORS: keep this lowercase, it is part of a list
+#: dialogs/appearance-settings/main.c:1938
 msgid "command"
 msgstr "명령"
 
-#: dialogs/appearance-settings/main.c:1949
+#: dialogs/appearance-settings/main.c:1962
 #, c-format
 msgid "Theme: %s"
-msgstr ""
+msgstr "테마: %s"
 
-#: dialogs/appearance-settings/main.c:1951
+#: dialogs/appearance-settings/main.c:1964
 msgid "Window manager theme: matching"
-msgstr ""
+msgstr "창 관리자 테마: 일치 중"
 
-#: dialogs/appearance-settings/main.c:1955
+#: dialogs/appearance-settings/main.c:1968
 #, c-format
 msgid "Color scheme: %s"
-msgstr ""
+msgstr "색상 스킴: %s"
 
-#: dialogs/appearance-settings/main.c:1956
-#: dialogs/appearance-settings/main.c:2364
+#: dialogs/appearance-settings/main.c:1969
+#: dialogs/appearance-settings/main.c:2463
 msgid "Dark"
-msgstr ""
+msgstr "어두움"
 
-#: dialogs/appearance-settings/main.c:1957
-#: dialogs/appearance-settings/main.c:2365
+#: dialogs/appearance-settings/main.c:1970
+#: dialogs/appearance-settings/main.c:2464
 msgid "Light"
-msgstr ""
+msgstr "밝음"
 
 #. sort the names but keep Default on top
-#: dialogs/appearance-settings/main.c:1958
-#: dialogs/appearance-settings/main.c:2366
+#: dialogs/appearance-settings/main.c:1971
+#: dialogs/appearance-settings/main.c:2465
 #: dialogs/mime-settings/xfce-mime-window.c:765
 #: dialogs/mime-settings/xfce-mime-window.c:932
 #: dialogs/mouse-settings/main.c:414 dialogs/mouse-settings/main.c:416
@@ -1507,129 +1513,149 @@ msgstr ""
 msgid "Default"
 msgstr "기본"
 
-#: dialogs/appearance-settings/main.c:1961
+#: dialogs/appearance-settings/main.c:1974
 #, c-format
 msgid "Icon theme: %s"
-msgstr ""
+msgstr "아이콘 테마: %s"
 
-#: dialogs/appearance-settings/main.c:1964
+#: dialogs/appearance-settings/main.c:1977
 #, c-format
 msgid "Mouse cursor theme: %s"
-msgstr ""
+msgstr "마우스 커서 테마: %s"
 
-#: dialogs/appearance-settings/main.c:1967
+#: dialogs/appearance-settings/main.c:1980
+#, c-format
+msgid "Screen brightness: %d%%"
+msgstr "화면 밝기: %d%%"
+
+#: dialogs/appearance-settings/main.c:1983
 #, c-format
 msgid "Command: %s"
-msgstr ""
+msgstr "명령: %s"
 
-#: dialogs/appearance-settings/main.c:1990
-#: dialogs/appearance-settings/main.c:2357
-#: dialogs/appearance-settings/main.c:2367
+#: dialogs/appearance-settings/main.c:2006
+#: dialogs/appearance-settings/main.c:2456
+#: dialogs/appearance-settings/main.c:2466
 msgid "No change"
-msgstr ""
+msgstr "바꾸지 않음"
 
-#: dialogs/appearance-settings/main.c:2086
+#: dialogs/appearance-settings/main.c:2102
 msgid "Add a rule to switch the style at a given time."
-msgstr ""
+msgstr "지정 시간에 모양새를 바꾸는 규칙을 추가합니다."
 
-#: dialogs/appearance-settings/main.c:2088
+#: dialogs/appearance-settings/main.c:2104
 #, c-format
 msgid "Next switch at %02d:%02d: %s"
-msgstr ""
+msgstr "%02d:%02d: %s에 바꿈"
 
-#: dialogs/appearance-settings/main.c:2329
+#: dialogs/appearance-settings/main.c:2401
+#: dialogs/appearance-settings/main.c:2402
+msgid "The power manager found no screen backlight."
+msgstr "전원 관리자에서 화면 백라이트를 찾지 못했습니다."
+
+#: dialogs/appearance-settings/main.c:2428
 msgid "Add Rule"
-msgstr ""
+msgstr "규칙 추가"
 
-#: dialogs/appearance-settings/main.c:2329
+#: dialogs/appearance-settings/main.c:2428
 msgid "Edit Rule"
-msgstr ""
+msgstr "규칙 편집"
 
-#: dialogs/appearance-settings/main.c:2351
+#: dialogs/appearance-settings/main.c:2450
 msgid "_Time:"
-msgstr ""
+msgstr "시간(_T):"
 
-#: dialogs/appearance-settings/main.c:2351
+#: dialogs/appearance-settings/main.c:2450
 msgid ""
 "The rule applies all its settings when the clock reaches this time. A switch"
 " missed while you were logged out or the computer was asleep is made at "
 "login or on waking up."
-msgstr ""
+msgstr "시계의 시간이 도달할 때 해당 설정을 규칙에 따라 적용합니다. 스위치는 로그아웃 후 컴퓨터가 대기 상태로 빠진 상태에서 로그인하거나 사용 상태로의 복귀를 기다립니다."
 
-#: dialogs/appearance-settings/main.c:2361
+#: dialogs/appearance-settings/main.c:2460
 msgid "T_heme:"
-msgstr ""
+msgstr "테마(_H):"
 
-#: dialogs/appearance-settings/main.c:2361
+#: dialogs/appearance-settings/main.c:2460
 msgid "The theme of Xfce and GTK 3 applications, as on the Style tab."
-msgstr ""
+msgstr "모양새 탭에서 볼 수 있는 Xfce와 GTK 3앱의 테마입니다."
 
-#: dialogs/appearance-settings/main.c:2369
+#: dialogs/appearance-settings/main.c:2468
 msgid "Colo_r scheme:"
-msgstr ""
+msgstr "색상 스킴(_R):"
 
-#: dialogs/appearance-settings/main.c:2369
+#: dialogs/appearance-settings/main.c:2468
 msgid ""
 "The dark or light preference of the desktop, followed by GTK 4 and "
 "libadwaita, Qt 6, Firefox, Chromium and Electron applications. Firefox "
 "follows it if Website appearance is set to Automatic, Chromium if Mode is "
 "set to Device."
-msgstr ""
+msgstr "GTK 4와 libadwaita, Qt 6, 파이어폭스, 크로미움, 일렉트론 앱에서 따르는 데스크톱의 어두움, 밝음 설정입니다. 파이어폭스는 웹사이트 모양새를 자동으로 설정했을 경우 따르며, 크로미움은 장치 설정을 따르도록 모드를 설정했을 경우 따릅니다."
 
 #. Xfwm4 theme, by default as the switch on the Style tab
-#: dialogs/appearance-settings/main.c:2375
+#: dialogs/appearance-settings/main.c:2474
 msgid "Set the matching _window manager theme along with the theme"
-msgstr ""
+msgstr "테마에 따르는 창 관리자 테마 설정(_W)"
 
-#: dialogs/appearance-settings/main.c:2380
+#: dialogs/appearance-settings/main.c:2479
 msgid ""
 "The window manager theme of the same name as the theme, like the switch on "
 "the Style tab does."
-msgstr ""
+msgstr "모양새 탭에서 전환할 수 있는 테마와 이름이 동일한 창 관리자 테마입니다."
 
-#: dialogs/appearance-settings/main.c:2393
+#: dialogs/appearance-settings/main.c:2492
 msgid "Set the _icon theme:"
-msgstr ""
+msgstr "아이콘 테마 설정(_I):"
 
-#: dialogs/appearance-settings/main.c:2394
+#: dialogs/appearance-settings/main.c:2493
 msgid "The icon theme, as on the Icons tab."
-msgstr ""
+msgstr "아이콘 탭에서 볼 수 있는 아이콘 테마입니다."
 
-#: dialogs/appearance-settings/main.c:2409
+#: dialogs/appearance-settings/main.c:2509
 msgid "Set the mouse c_ursor theme:"
-msgstr ""
+msgstr "마우스 커서 테마 설정(_U):"
 
-#: dialogs/appearance-settings/main.c:2410
+#: dialogs/appearance-settings/main.c:2510
 msgid "The mouse cursor theme, as chosen in the Mouse and Touchpad settings."
-msgstr ""
+msgstr "마우스와 터치패드 설정에서 선택하는 마우스 커서 테마입니다."
 
-#: dialogs/appearance-settings/main.c:2417
+#: dialogs/appearance-settings/main.c:2521
+msgid "Set the screen _brightness to:"
+msgstr "화면 밝기 설정 대상(_B):"
+
+#: dialogs/appearance-settings/main.c:2522
+msgid "The backlight of a laptop screen, set by the power manager."
+msgstr "전원 관리자에서 설정하는 랩톱 화면의 백라이트입니다."
+
+#: dialogs/appearance-settings/main.c:2547
 msgid "Run co_mmand:"
-msgstr ""
+msgstr "명령 실행(_M):"
 
-#: dialogs/appearance-settings/main.c:2417
+#: dialogs/appearance-settings/main.c:2547
 msgid ""
 "The command runs with /bin/sh after switching. The new settings are in "
 "$XFCE_SCHEDULE_GTK_THEME, $XFCE_SCHEDULE_ICON_THEME and "
 "$XFCE_SCHEDULE_COLOR_SCHEME."
-msgstr ""
+msgstr "전환 후 /bin/sh 로 실행하는 명령입니다. 새 설정은 $XFCE_SCHEDULE_GTK_THEME, $XFCE_SCHEDULE_ICON_THEME, $XFCE_SCHEDULE_COLOR_SCHEME 변수에 있습니다."
 
-#: dialogs/appearance-settings/main.c:2443
+#: dialogs/appearance-settings/main.c:2573
 #, c-format
 msgid "There is already a rule at %s."
-msgstr ""
+msgstr "이미 %s에 규칙이 있습니다."
 
-#: dialogs/appearance-settings/main.c:2513
+#: dialogs/appearance-settings/main.c:2651
 msgid "Scheduled style changes applied"
-msgstr ""
+msgstr "모양새 변경 일정을 설정했습니다"
 
-#: dialogs/appearance-settings/main.c:2572
+#: dialogs/appearance-settings/main.c:2711
 msgid "Change the style automatica_lly at set times"
-msgstr ""
+msgstr "지정 시간에 모양새 자동 변경(_L)"
 
-#: dialogs/appearance-settings/main.c:2612
+#. TRANSLATORS: a 'Schedule' here is a table of start-times (hh:mm) on which
+#. e.g. theme changes will be triggered
+#: dialogs/appearance-settings/main.c:2752
 msgid "_Schedule"
-msgstr ""
+msgstr "일정 지정(_S)"
 
 #: dialogs/appearance-settings/xfce4-appearance-settings.desktop.in:5
 msgid "Customize the look of your desktop"
@@ -2002,7 +2028,7 @@ msgstr "쉘 스크립트"
 msgid ""
 "Switch to the shortcuts tab, and optionally open the add shortcut dialog if "
 "a command is provided"
-msgstr ""
+msgstr "명령을 제공한다면 바로가기 탭을 전환하며, 바로 가기 추가 대화 상자를 따로 엽니다."
 
 #: dialogs/keyboard-settings/xfce-keyboard-settings.c:489
 msgid "Command"
@@ -2870,7 +2896,7 @@ msgstr "%.1f 초"
 
 #: dialogs/mouse-settings/main.c:1852
 msgid "Unable to start"
-msgstr ""
+msgstr "시작할 수 없습니다"
 
 #: dialogs/mouse-settings/main.c:1852
 msgid "Quit"
@@ -2880,20 +2906,20 @@ msgstr "나가기"
 msgid ""
 "The compositor does not support the xfce_input_device_list_private_v1 "
 "protocol"
-msgstr ""
+msgstr "컴포지터에서 xfce_input_device_list_private_v1 프로토콜을 지원하지 않습니다"
 
 #: dialogs/mouse-settings/xfce-device-manager-x11.c:94
 msgid "The XInput extension is not present"
-msgstr ""
+msgstr "XInput 확장이 없습니다"
 
 #: dialogs/mouse-settings/xfce-device-manager-x11.c:102
 #, c-format
 msgid "XInput %d.%d is too old; %d.%d is required"
-msgstr ""
+msgstr "XInput %d.%d 버전이 너무 오래되었습니다. 최소한 %d.%d 버전이 필요합니다"
 
 #: dialogs/mouse-settings/xfce-device-manager.c:241
 msgid "No supported windowing system available"
-msgstr ""
+msgstr "지원하는 윈도우 렌더링 시스템이 없습니다"
 
 #: dialogs/mouse-settings/xfce4-mouse-settings.desktop.in:5
 msgid "Configure pointer device behavior and appearance"
