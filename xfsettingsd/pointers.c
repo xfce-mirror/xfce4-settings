@@ -1737,8 +1737,12 @@ xfce_pointers_helper_event_filter (GdkXEvent *xevent,
 
     if (event->type == helper->device_presence_event_type)
     {
-        /* restore device settings */
-        if (dpn_event->devchange == DeviceAdded)
+        /* restore device settings: also when a device gets enabled, because a
+         * device that is added while the X server is not on the active VT (e.g.
+         * the session is locked by a display manager greeter) is added disabled
+         * and floating, so it is skipped when added and its properties cannot be
+         * changed until it is enabled when the VT becomes active again */
+        if (dpn_event->devchange == DeviceAdded || dpn_event->devchange == DeviceEnabled)
             xfce_pointers_helper_restore_devices (helper, &dpn_event->deviceid);
 
         /* check if we need to launch syndaemon */
