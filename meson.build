@@ -279,8 +279,6 @@ xfce_revision_h = vcs_tag(
 subdir('protocols')
 subdir('common')
 subdir('dialogs')
-subdir('dialogs' / 'display-settings')
-subdir('dialogs' / 'mime-settings')
 subdir('icons')
 subdir('po')
 subdir('xfce4-settings-editor')

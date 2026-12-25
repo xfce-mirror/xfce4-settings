@@ -11,11 +11,7 @@ endif
 
 foreach dir : dirs
   name = dir.split('-')[0]
-  if name == 'accessibility'
-    sources = [dir / 'main.c']
-  else
-    sources = run_command('sh', '-c', 'echo @0@'.format(dir) / '*.[ch]', check: true).stdout().strip().split(' ')
-  endif
+  sources = run_command('sh', '-c', 'echo @0@'.format(dir) / '*.[ch]', check: true).stdout().strip().split(' ')
 
   bin = 'xfce4-@0@'.format(dir)
   executable(
@@ -70,4 +66,6 @@ foreach dir : dirs
 endforeach
 
 subdir('accessibility-settings')
+subdir('display-settings')
+subdir('mime-settings')
 subdir('mouse-settings')
