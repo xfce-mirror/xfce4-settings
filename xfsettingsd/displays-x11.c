@@ -538,6 +538,7 @@ screen_on_event (gpointer data)
     CARD16 dpms_mode;
     BOOL dpms_enabled;
     gboolean edids_changed = FALSE;
+    gboolean removed_active = FALSE;
 
     if (!DPMSInfo (gdk_x11_get_default_xdisplay (), &dpms_mode, &dpms_enabled))
     {
@@ -600,31 +601,9 @@ screen_on_event (gpointer data)
         }
     }
 
-    /* if output list changed, check if we have a matching profile */
-    if (helper->outputs->len != old_outputs->len || edids_changed)
-    {
-        gint mode = xfconf_channel_get_int (channel, AUTO_ENABLE_PROFILES, AUTO_ENABLE_PROFILES_DEFAULT);
-        if (mode == AUTO_ENABLE_PROFILES_ALWAYS
-            || (mode == AUTO_ENABLE_PROFILES_ON_CONNECT && helper->outputs->len > old_outputs->len)
-            || (mode == AUTO_ENABLE_PROFILES_ON_DISCONNECT && helper->outputs->len < old_outputs->len))
-        {
-            gchar *matching_profile = xfce_displays_helper_get_matching_profile (XFCE_DISPLAYS_HELPER (helper));
-            if (matching_profile != NULL)
-            {
-                xfce_displays_helper_x11_channel_apply (XFCE_DISPLAYS_HELPER (helper), matching_profile);
-                g_free (matching_profile);
-                g_ptr_array_unref (old_outputs);
-                return FALSE;
-            }
-        }
-        xfconf_channel_set_string (channel, ACTIVE_PROFILE, DEFAULT_SCHEME_NAME);
-    }
-
+    /* disable the crtcs of removed outputs first: applying a profile below only handles connected outputs */
     if (old_outputs->len > helper->outputs->len || edids_changed)
     {
-        gboolean changed = FALSE;
-        guint nactive = 0;
-
         /* Diff the new and old output list to find removed outputs */
         for (guint n = 0; n < old_outputs->len; ++n)
         {
@@ -651,9 +630,34 @@ screen_on_event (gpointer data)
                     xfce_displays_helper_x11_disable_crtc (helper, crtc->id);
                 }
                 /* if the output was active, we must recalculate the screen size */
-                changed |= output->active;
+                removed_active |= output->active;
             }
         }
+    }
+
+    /* if output list changed, check if we have a matching profile */
+    if (helper->outputs->len != old_outputs->len || edids_changed)
+    {
+        gint mode = xfconf_channel_get_int (channel, AUTO_ENABLE_PROFILES, AUTO_ENABLE_PROFILES_DEFAULT);
+        if (mode == AUTO_ENABLE_PROFILES_ALWAYS
+            || (mode == AUTO_ENABLE_PROFILES_ON_CONNECT && helper->outputs->len > old_outputs->len)
+            || (mode == AUTO_ENABLE_PROFILES_ON_DISCONNECT && helper->outputs->len < old_outputs->len))
+        {
+            gchar *matching_profile = xfce_displays_helper_get_matching_profile (XFCE_DISPLAYS_HELPER (helper));
+            if (matching_profile != NULL)
+            {
+                xfce_displays_helper_x11_channel_apply (XFCE_DISPLAYS_HELPER (helper), matching_profile);
+                g_free (matching_profile);
+                g_ptr_array_unref (old_outputs);
+                return FALSE;
+            }
+        }
+        xfconf_channel_set_string (channel, ACTIVE_PROFILE, DEFAULT_SCHEME_NAME);
+    }
+
+    if (old_outputs->len > helper->outputs->len || edids_changed)
+    {
+        guint nactive = 0;
 
         /* Basically, this means the external output was disconnected,
            so reenable the internal one if needed. */
@@ -668,7 +672,7 @@ screen_on_event (gpointer data)
             xfsettings_dbg (XFSD_DEBUG_DISPLAYS, DEBUG_MESSAGE_ALL_DISABLED);
             xfce_displays_helper_x11_toggle_internal (NULL, FALSE, XFCE_DISPLAYS_HELPER (helper));
         }
-        else if (changed)
+        else if (removed_active)
             xfce_displays_helper_x11_apply_all (helper);
     }
 
