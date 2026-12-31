@@ -523,6 +523,7 @@ screen_on_event (gpointer data)
     CARD16 dpms_mode;
     BOOL dpms_enabled;
     gboolean edids_changed = FALSE;
+    gboolean removed_active = FALSE;
 
     if (!DPMSInfo (gdk_x11_get_default_xdisplay (), &dpms_mode, &dpms_enabled))
     {
@@ -581,6 +582,40 @@ screen_on_event (gpointer data)
                     XFSD_DEBUG_DISPLAYS,
                     "Same number of outputs but different EDIDs: acting as if an output had been removed or added");
                 break;
+            }
+        }
+    }
+
+    /* disable the crtcs of removed outputs first: applying a profile below only handles connected outputs */
+    if (old_outputs->len > helper->outputs->len || edids_changed)
+    {
+        /* Diff the new and old output list to find removed outputs */
+        for (guint n = 0; n < old_outputs->len; ++n)
+        {
+            gboolean found = FALSE;
+            XfceRROutput *output = g_ptr_array_index (old_outputs, n);
+            for (guint m = 0; m < helper->outputs->len && !found; ++m)
+            {
+                XfceRROutput *o = g_ptr_array_index (helper->outputs, m);
+                found = o->id == output->id;
+            }
+            if (!found)
+            {
+                XfceRRCrtc *crtc = NULL;
+
+                xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "Output disconnected: %s",
+                                output->info->name);
+                /* force deconfiguring the crtc for the removed output */
+                if (output->info->crtc != None)
+                    crtc = xfce_displays_helper_x11_find_crtc_by_id (helper,
+                                                                     output->info->crtc);
+                if (crtc != NULL)
+                {
+                    crtc->mode = None;
+                    xfce_displays_helper_x11_disable_crtc (helper, crtc->id);
+                }
+                /* if the output was active, we must recalculate the screen size */
+                removed_active |= output->active;
             }
         }
     }
@@ -658,38 +693,7 @@ screen_on_event (gpointer data)
 
     if (old_outputs->len > helper->outputs->len || edids_changed)
     {
-        gboolean changed = FALSE;
         guint nactive = 0;
-
-        /* Diff the new and old output list to find removed outputs */
-        for (guint n = 0; n < old_outputs->len; ++n)
-        {
-            gboolean found = FALSE;
-            XfceRROutput *output = g_ptr_array_index (old_outputs, n);
-            for (guint m = 0; m < helper->outputs->len && !found; ++m)
-            {
-                XfceRROutput *o = g_ptr_array_index (helper->outputs, m);
-                found = o->id == output->id;
-            }
-            if (!found)
-            {
-                XfceRRCrtc *crtc = NULL;
-
-                xfsettings_dbg (XFSD_DEBUG_DISPLAYS, "Output disconnected: %s",
-                                output->info->name);
-                /* force deconfiguring the crtc for the removed output */
-                if (output->info->crtc != None)
-                    crtc = xfce_displays_helper_x11_find_crtc_by_id (helper,
-                                                                     output->info->crtc);
-                if (crtc != NULL)
-                {
-                    crtc->mode = None;
-                    xfce_displays_helper_x11_disable_crtc (helper, crtc->id);
-                }
-                /* if the output was active, we must recalculate the screen size */
-                changed |= output->active;
-            }
-        }
 
         /* Basically, this means the external output was disconnected,
            so reenable the internal one if needed. */
@@ -704,7 +708,7 @@ screen_on_event (gpointer data)
             xfsettings_dbg (XFSD_DEBUG_DISPLAYS, DEBUG_MESSAGE_ALL_DISABLED);
             xfce_displays_helper_x11_toggle_internal (NULL, FALSE, XFCE_DISPLAYS_HELPER (helper));
         }
-        else if (changed)
+        else if (removed_active)
             xfce_displays_helper_x11_apply_all (helper);
     }
 
